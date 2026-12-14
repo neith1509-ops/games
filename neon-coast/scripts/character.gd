@@ -2,7 +2,7 @@ extends Node3D
 ## Rigged adult avatars (Microsoft Rocketbox, MIT), used by the player and club NPCs.
 const DIR = "res://assets/character/"
 ## Girth added around each bone, weighted by the vertex's skin weights.
-const CURVES = {"Pelvis": 0.17, "Thigh": 0.15, "Calf": 0.04, "Spine2": 0.08}
+const CURVES = {"Pelvis": 0.10, "Thigh": 0.075, "Calf": 0.025, "Spine2": 0.035}
 static var meshes: Dictionary = {}
 static var clips: Dictionary = {}
 ## Set before adding to the tree. Defaults describe the playable character.

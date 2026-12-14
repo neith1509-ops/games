@@ -305,15 +305,39 @@ func show_character_select(is_multiplayer: bool) -> void:
     multiplayer_mode = is_multiplayer
     menu_page = "select"
     begin_menu("CHOOSE YOUR PROTAGONIST","LEROY  /  " + ("LOCAL WI-FI SESSION" if is_multiplayer else "SINGLEPLAYER"))
-    label(menu_box,"SELECT THE CHARACTER WHO WILL EXPLORE THE CITY.",16).modulate=Color("d5b5ed")
-    var row := HBoxContainer.new(); menu_box.add_child(row)
-    button(row,"MALE PROTAGONIST   /   [M]","character",0)
-    button(row,"FEMALE PROTAGONIST   /   [F]","character",1)
-    label(menu_box,"CURRENT: " + ("MALE" if selected_avatar.begins_with("m") else "FEMALE"),20).modulate=Color("f1c5e5")
+    label(menu_box,"CHOOSE WHO WILL EXPLORE MERIDIAN.",16).modulate=Color("d5b5ed")
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 14)
+    menu_box.add_child(row)
+    var male_selected: bool = selected_avatar.begins_with("m")
+    var male := button(row,("✓  MALE" if male_selected else "MALE") + "   /   [M]","character",0)
+    male.custom_minimum_size=Vector2(0,76)
+    male.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    male.add_theme_font_size_override("font_size",20)
+    var female := button(row,("✓  FEMALE" if not male_selected else "FEMALE") + "   /   [F]","character",1)
+    female.custom_minimum_size=Vector2(0,76)
+    female.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    female.add_theme_font_size_override("font_size",20)
+    for entry in [[male,male_selected],[female,not male_selected]]:
+        var style := StyleBoxFlat.new()
+        style.bg_color=Color("245d58") if entry[1] else Color("172e3c")
+        style.border_color=Color("73e2c5") if entry[1] else Color("38515e")
+        style.set_border_width_all(2 if entry[1] else 1)
+        style.set_corner_radius_all(12)
+        style.content_margin_left=16
+        style.content_margin_right=16
+        entry[0].add_theme_stylebox_override("normal",style)
+        var hover := style.duplicate()
+        hover.bg_color=Color("2c7068") if entry[1] else Color("24464c")
+        entry[0].add_theme_stylebox_override("hover",hover)
+    label(menu_box,"CURRENT MODEL: " + ("MALE  /  M01" if male_selected else "FEMALE  /  F01"),20).modulate=Color("f1c5e5")
+    label(menu_box,"The female model uses adjusted natural proportions and the same realistic character rig.",14).modulate=Color("99b4bd")
     if is_multiplayer:
         button(menu_box,"WI-FI HOST / CREATE ROOM","host_lan")
         button(menu_box,"JOIN ROOM BY IP","lan_menu")
-    button(menu_box,"ENTER CITY","resume")
+    var enter := button(menu_box,"ENTER CITY","resume")
+    enter.custom_minimum_size.y=58
+    enter.add_theme_font_size_override("font_size",20)
     button(menu_box,"BACK TO MODES","home")
     focus_first()
 

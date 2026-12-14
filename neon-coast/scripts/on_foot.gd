@@ -48,7 +48,7 @@ func _build_visual() -> void:
         body_root.queue_free()
     body_root = Character.new()
     body_root.avatar = avatar_id
-    body_root.curvy = false
+    body_root.curvy = avatar_id.begins_with("f")
     add_child(body_root)
 
 func toggle_crouch() -> void:
