@@ -53,7 +53,10 @@ func _clip(clip: String, skeleton: Skeleton3D) -> Animation:
     if clips.has(cache):
         ground_speed[clip] = clips[cache][1]
         return clips[cache][0]
-    var scene: Node = load(DIR + "anim_" + clip + ".fbx").instantiate()
+    # NEITH has a dedicated captured idle clip; keep the shared walk/run
+    # clips until matching gender-specific locomotion assets are available.
+    var asset_clip: String = "m_idle_neutral_01" if avatar == "m01" and clip == "idle" else clip
+    var scene: Node = load(DIR + "anim_" + asset_clip + ".fbx").instantiate()
     var source: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
     var result: Animation = source.get_animation(source.get_animation_list()[0]).duplicate()
     scene.free()
