@@ -17,6 +17,7 @@ var sleeping: bool = false
 var social_timer: float = 0.0
 var conversation: Array[String] = []
 var bed: Node3D
+var speech_label: Label3D
 
 func _ready() -> void:
     visual = Character.new()
@@ -24,6 +25,15 @@ func _ready() -> void:
     visual.curvy = avatar_id.begins_with("f")
     add_child(visual)
     visual.position = Vector3.ZERO
+    speech_label = Label3D.new()
+    add_child(speech_label)
+    speech_label.position = Vector3(0, 2.25, 0)
+    speech_label.font_size = 22
+    speech_label.pixel_size = 0.006
+    speech_label.modulate = Color("fff0c9")
+    speech_label.outline_size = 8
+    speech_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    speech_label.visible = false
     _build_home_bed()
     conversation = [
         "The city feels different depending on the hour.",
@@ -79,8 +89,10 @@ func _process(delta: float) -> void:
         return
     if social_timer > 0.0:
         social_timer = maxf(0.0, social_timer - delta)
+        speech_label.visible = social_timer > 0.0
         visual.move(0.0)
         return
+    speech_label.visible = false
     if idle_left > 0.0:
         idle_left = maxf(0.0, idle_left - delta)
         visual.move(0.0)
@@ -119,12 +131,16 @@ func try_socialize(other: Node3D) -> bool:
     if global_position.distance_to(other.global_position) > 2.4:
         return false
     social_timer = randf_range(2.5, 4.5)
+    speech_label.text = ["Hey! How is your day?", "Nice weather today.", "Have you been around the market?"][randi() % 3]
+    speech_label.visible = true
     if other.has_method("receive_social"):
         other.receive_social()
     return true
 
 func receive_social() -> void:
     social_timer = maxf(social_timer, 3.0)
+    speech_label.text = ["Pretty good, thanks!", "I was just heading out.", "See you around!"][randi() % 3]
+    speech_label.visible = true
 
 func get_dialogue(hour: int) -> String:
     if hour >= 22 or hour < 6:
