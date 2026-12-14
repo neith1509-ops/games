@@ -17,6 +17,7 @@ var home_entry_position: Vector3 = Vector3.ZERO
 var home_room: Node3D
 var inside_home: bool = false
 var sleeping: bool = false
+var routine_phase: String = "work"
 var social_timer: float = 0.0
 var conversation: Array[String] = []
 # Dialogue memory stays on this resident while streamed out and back in.
@@ -82,32 +83,50 @@ func _bed_part(pos: Vector3, size: Vector3, material: Material) -> void:
 
 func set_world_hour(hour: int) -> void:
     current_hour = hour
-    var should_sleep: bool = hour >= sleep_start_hour or hour < wake_hour
-    if should_sleep != sleeping:
-        sleeping = should_sleep
-        idle_left = 0.0
-        if sleeping:
-            target_index = 0
-        else:
-            if inside_home:
-                global_position = home_entry_position
-                inside_home = false
-            target_index = 1 if route.size() > 1 else 0
-            bed.hide()
-            visual.rotation = Vector3.ZERO
-            visual.position = Vector3.ZERO
-            visible = true
+    var next_phase: String = "sleep"
+    if hour >= wake_hour and hour < 8:
+        next_phase = "morning"
+    elif hour >= 8 and hour < 12:
+        next_phase = "work"
+    elif hour >= 12 and hour < 14:
+        next_phase = "break"
+    elif hour >= 14 and hour < 18:
+        next_phase = "work"
+    elif hour >= 18 and hour < sleep_start_hour:
+        next_phase = "home"
+    if next_phase == routine_phase:
+        sleeping = routine_phase == "sleep"
+        return
+    routine_phase = next_phase
+    sleeping = routine_phase == "sleep"
+    idle_left = 0.0
+    social_timer = 0.0
+    speech_label.visible = false
+    if routine_phase == "sleep" or routine_phase == "home":
+        target_index = 0
+        if inside_home:
+            global_position = home_position if sleeping else home_position + Vector3(-3.65, 0.0, 2.6)
+    else:
+        if inside_home:
+            global_position = home_entry_position
+            inside_home = false
+        target_index = 2 if routine_phase == "break" and route.size() > 2 else (1 if route.size() > 1 else 0)
+        bed.hide()
+        visual.rotation = Vector3.ZERO
+        visual.position = Vector3.ZERO
+        visible = true
 
 func _process(delta: float) -> void:
     if not active or route.is_empty():
         if is_instance_valid(visual):
             visual.move(0.0)
         return
-    if sleeping and is_instance_valid(home_room):
+    # Residents spend evenings at home and sleep in their own bedrooms.
+    if (routine_phase == "sleep" or routine_phase == "home") and is_instance_valid(home_room):
         if inside_home:
             visible = home_room.visible
-            visual.position = Vector3(0, 0.56, 0)
-            visual.rotation = Vector3(PI / 2.0, 0, 0)
+            visual.position = Vector3(0, 0.56, 0) if sleeping else Vector3.ZERO
+            visual.rotation = Vector3(PI / 2.0, 0, 0) if sleeping else Vector3.ZERO
             bed.hide()
             visual.move(0.0)
             return
@@ -115,11 +134,11 @@ func _process(delta: float) -> void:
         var door_offset: Vector3 = home_entry_position - global_position
         door_offset.y = 0.0
         if door_offset.length() < 0.65:
-            global_position = home_position
+            global_position = home_position if sleeping else home_position + Vector3(-3.65, 0.0, 2.6)
             inside_home = true
             visible = home_room.visible
-            visual.position = Vector3(0, 0.56, 0)
-            visual.rotation = Vector3(PI / 2.0, 0, 0)
+            visual.position = Vector3(0, 0.56, 0) if sleeping else Vector3.ZERO
+            visual.rotation = Vector3(PI / 2.0, 0, 0) if sleeping else Vector3.ZERO
             bed.hide()
             visual.move(0.0)
             return
@@ -130,7 +149,6 @@ func _process(delta: float) -> void:
         visual.rotation = Vector3.ZERO
         visual.move(walk_speed)
         return
-    visible = true
     if social_timer > 0.0:
         social_timer = maxf(0.0, social_timer - delta)
         speech_label.visible = social_timer > 0.0
@@ -141,17 +159,17 @@ func _process(delta: float) -> void:
         idle_left = maxf(0.0, idle_left - delta)
         visual.move(0.0)
         return
-    var destination: Vector3 = home_position if sleeping else route[target_index % route.size()]
+    var destination: Vector3 = route[target_index % route.size()]
     var offset: Vector3 = destination - global_position
     offset.y = 0.0
     if offset.length() < 0.75:
-        if sleeping:
-            bed.show()
-            visual.position = Vector3(0, 0.56, 0)
-            visual.rotation = Vector3(PI / 2.0, 0, 0)
+        if routine_phase == "morning" or routine_phase == "break":
+            idle_left = 999999.0
             visual.move(0.0)
             return
-        target_index = (target_index + 1) % route.size()
+        target_index += 1
+        if target_index >= route.size():
+            target_index = 1 if route.size() > 1 else 0
         idle_left = randf_range(2.0, 5.0)
         return
     bed.hide()
