@@ -99,9 +99,9 @@ func show_keypad(target: String) -> void:
     var panel := PanelContainer.new()
     keypad_layer.add_child(panel)
     panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    panel.offset_left = -190
+    panel.offset_left = -168
     panel.offset_top = -280
-    panel.offset_right = 190
+    panel.offset_right = 168
     panel.offset_bottom = 280
     var style := StyleBoxFlat.new()
     style.bg_color = Color("101c22")
@@ -135,7 +135,7 @@ func show_keypad(target: String) -> void:
     for value in ["1","2","3","4","5","6","7","8","9","CLR","0","⌫"]:
         var key := Button.new()
         key.text = value
-        key.custom_minimum_size = Vector2(94, 54)
+        key.custom_minimum_size = Vector2(82, 54)
         key.add_theme_font_size_override("font_size", 22)
         grid.add_child(key)
         key.pressed.connect(func(): _keypad_press(value))
@@ -161,7 +161,10 @@ func _keypad_press(value: String) -> void:
     elif keypad_value.length() < 4 and value.is_valid_int():
         keypad_value += value
     if is_instance_valid(keypad_display):
-        keypad_display.text = " ".join(keypad_value.split("")) if not keypad_value.is_empty() else "—  —  —  —"
+        var shown := ""
+        for i in 4:
+            shown += (keypad_value[i] if i < keypad_value.length() else "—") + "  "
+        keypad_display.text = shown
 
 func keypad_press_digit(value: String) -> void:
     _keypad_press(value)
