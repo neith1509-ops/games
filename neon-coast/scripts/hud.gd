@@ -88,7 +88,7 @@ func show_home(career, in_race: bool = false) -> void:
     button(row,"GRAPHICS: LOW" if career.low_quality else "GRAPHICS: HIGH","quality")
     button(row,"TOUCH: ON" if mobile else "TOUCH: OFF","touch")
     if not OS.has_feature("mobile"): button(row,"QUIT","quit")
-    label(menu_box,"WASD / arrows: drive   •   Space: drift   •   Shift: nitro\nC: camera   •   F: enter/exit car   •   R: recover   •   Esc: menu   •   E: career\nGamepad: left stick, triggers, A drift, B nitro, Start menu",15)
+    label(menu_box,"WASD / ANALOG: MOVE   •   SHIFT: RUN   •   SPACE: JUMP\\nF: ENTER / EXIT VEHICLE   •   DRAG RIGHT SIDE: CAMERA   •   ESC: MENU",15)
     label(menu_box,"SAN ANDREAS-INSPIRED STATUS DISPLAY  /  SIMPLE TOUCH CONTROLS",14).modulate=Color("99b4bd")
     focus_first()
 
