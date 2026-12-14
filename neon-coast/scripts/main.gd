@@ -44,6 +44,7 @@ var keypad_active: bool = false
 var keypad_target: String = ""
 var keypad_focus_position: Vector3 = Vector3.ZERO
 var keypad_camera_position: Vector3 = Vector3.ZERO
+var keypad_previous_enabled: bool = true
 var citizen_dialog: AcceptDialog
 const VIP_ACCESS_CODE: String = "6742"
 
@@ -251,6 +252,8 @@ func _open_access_panel(target: String, focus_position: Vector3) -> void:
     if keypad_active or in_vehicle:
         return
     keypad_active = true
+    keypad_previous_enabled = on_foot.enabled
+    on_foot.enabled = false
     keypad_target = target
     keypad_focus_position = focus_position
     keypad_camera_position = focus_position + Vector3(-2.25, 0.55, 0.0)
@@ -261,6 +264,8 @@ func _close_access_panel() -> void:
         return
     keypad_active = false
     keypad_target = ""
+    if is_instance_valid(on_foot) and not in_vehicle and active_interior == null:
+        on_foot.enabled = keypad_previous_enabled
     hud.close_keypad()
     camera.fov = 66.0
 
