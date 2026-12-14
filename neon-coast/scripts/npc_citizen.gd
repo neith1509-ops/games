@@ -19,6 +19,10 @@ var inside_home: bool = false
 var sleeping: bool = false
 var social_timer: float = 0.0
 var conversation: Array[String] = []
+# Dialogue memory stays on this resident while streamed out and back in.
+var dialogue_history: Array[String] = []
+var dialogue_count: int = 0
+var last_dialogue: String = ""
 var occupation: String = "Resident"
 var household_id: String = ""
 var sleep_start_hour: int = 22
@@ -182,20 +186,36 @@ func receive_social() -> void:
     speech_label.visible = true
 
 func get_dialogue(hour: int) -> String:
+    dialogue_count += 1
+    var line: String = ""
     if hour >= sleep_start_hour or hour < wake_hour:
-        return "%s: I'm heading to bed. It's quiet in %s at this hour." % [resident_name, district_name]
-    if hour >= 6 and hour < 11:
-        return "%s: Good morning! The streets are waking up." % resident_name
-    if hour >= 12 and hour < 14:
-        return "%s: Taking a short break before heading back out." % resident_name
-    if hour >= 18 and hour < 22:
-        return "%s: The day is winding down. I'll be home later." % resident_name
-    if not conversation.is_empty():
-        return "%s (%s): %s" % [resident_name, occupation, conversation[randi() % conversation.size()]]
-    if district_name == "OLD QUARTER":
-        return "%s: The old quarter has some of the best little shops in town." % resident_name
-    if district_name == "SUNSET BEACH":
-        return "%s: The sea breeze makes this a good place for a walk." % resident_name
-    if district_name == "PORT MERIDIAN":
-        return "%s: The port is busy today. Lots of deliveries coming through." % resident_name
-    return "%s: Downtown is always moving. Keep exploring!" % resident_name
+        line = "I'm heading to bed. It's quiet in %s at this hour." % district_name
+    elif dialogue_count > 1 and not last_dialogue.is_empty():
+        line = "Good to see you again. Last time we talked about: %s" % last_dialogue
+    elif hour >= 6 and hour < 11:
+        line = "Good morning! The streets are waking up."
+    elif hour >= 12 and hour < 14:
+        line = "Taking a short break before heading back out."
+    elif hour >= 18 and hour < 22:
+        line = "The day is winding down. I'll be home later."
+    elif not conversation.is_empty():
+        var candidates: Array[String] = []
+        for topic in conversation:
+            if topic != last_dialogue and not dialogue_history.has(topic):
+                candidates.append(topic)
+        if candidates.is_empty():
+            candidates = conversation.duplicate()
+        line = candidates[randi() % candidates.size()]
+    elif district_name == "OLD QUARTER":
+        line = "The old quarter has some of the best little shops in town."
+    elif district_name == "SUNSET BEACH":
+        line = "The sea breeze makes this a good place for a walk."
+    elif district_name == "PORT MERIDIAN":
+        line = "The port is busy today. Lots of deliveries coming through."
+    else:
+        line = "Downtown is always moving. Keep exploring!"
+    last_dialogue = line
+    dialogue_history.append(line)
+    if dialogue_history.size() > 8:
+        dialogue_history.pop_front()
+    return "%s (%s): %s" % [resident_name, occupation, line]
