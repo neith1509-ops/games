@@ -114,6 +114,7 @@ func _ready() -> void:
     add_child(world_audio)
     on_foot.jumped.connect(func(): world_audio.play_event("jump"))
     on_foot.footstep.connect(func(): world_audio.play_event("step"))
+    on_foot.punched.connect(func(): world_audio.play_event("punch"))
     apply_settings()
     hud.set_vehicle_mode(false)
     hud.show_home(career); get_tree().paused=true
@@ -130,7 +131,7 @@ func build_cockpit_hands() -> void:
     cockpit_hands.visible=false
 
 func configure_input() -> void:
-    var keys: Dictionary={"accelerate":[KEY_W,KEY_UP],"brake":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"handbrake":[KEY_SPACE],"run":[KEY_SHIFT,KEY_ALT],"camera":[KEY_C],"reset":[KEY_R],"pause":[KEY_ESCAPE],"career":[KEY_E],"vehicle_toggle":[KEY_F],"jump":[KEY_Q],"interact":[KEY_G],"slow":[KEY_CTRL]}
+    var keys: Dictionary={"accelerate":[KEY_W,KEY_UP],"brake":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"handbrake":[KEY_SPACE],"run":[KEY_SHIFT,KEY_ALT],"camera":[KEY_C],"reset":[KEY_R],"pause":[KEY_ESCAPE],"career":[KEY_E],"vehicle_toggle":[KEY_F],"jump":[KEY_Q],"interact":[KEY_G],"punch":[KEY_H],"slow":[KEY_CTRL]}
     for action in keys:
         if not InputMap.has_action(action): InputMap.add_action(action)
         for key in keys[action]:
@@ -214,6 +215,7 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event.is_action_pressed("reset"): recover_player()
     elif event.is_action_pressed("vehicle_toggle"): interact_world()
     elif event.is_action_pressed("interact"): interact_world()
+    elif event.is_action_pressed("punch") and not in_vehicle: on_foot.play_punch()
     elif event is InputEventScreenDrag and hud.mobile and event.position.x > get_viewport().get_visible_rect().size.x * 0.55 and event.position.y < get_viewport().get_visible_rect().size.y * 0.68:
         camera_orbit_yaw = wrapf(camera_orbit_yaw - event.relative.x * 0.006, -PI, PI)
         camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.003, -0.20, 0.34)
@@ -230,6 +232,9 @@ func on_action(action: String, index: int) -> void:
         "crouch":
             if not in_vehicle and is_instance_valid(on_foot):
                 on_foot.toggle_crouch()
+        "punch":
+            if not in_vehicle and is_instance_valid(on_foot):
+                on_foot.play_punch()
         "resume":
             hud.hide_menu(); get_tree().paused=false
         "free":

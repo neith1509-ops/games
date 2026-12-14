@@ -13,6 +13,7 @@ var crouched: bool = false
 var step_timer: float = 0.0
 signal jumped
 signal footstep
+signal punched
 var avatar_id: String = "m01"
 var interaction_state: String = ""
 const MAX_STEP_HEIGHT: float = 0.38
@@ -60,6 +61,13 @@ func toggle_crouch() -> void:
         body_root.set_crouch(1.0 if crouched else 0.0)
     velocity.x = 0.0
     velocity.z = 0.0
+
+func play_punch() -> void:
+    if not enabled or interaction_state != "":
+        return
+    if is_instance_valid(body_root):
+        body_root.play_punch()
+    punched.emit()
 
 func set_interaction(value: String) -> void:
     interaction_state = "" if interaction_state == value else value
