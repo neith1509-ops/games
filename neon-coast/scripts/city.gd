@@ -369,8 +369,6 @@ func build_citizens() -> void:
         citizen.occupation = str(data.get("occupation", "Shop worker" if data.district == "OLD QUARTER" else ("Dock worker" if data.district == "PORT MERIDIAN" else ("Service worker" if data.district == "DOWNTOWN" else "Local resident"))))
         citizen.workplace_position = data.get("workplace", Vector3.ZERO)
         citizen.workplace_name = str(data.get("workplace_name", ""))
-        citizen.workplace_position = data.get("workplace", Vector3.ZERO)
-        citizen.workplace_name = str(data.get("workplace_name", ""))
         var resident_index: int = citizens.size()
         citizen.sleep_start_hour = 21 if resident_index % 3 == 0 else (23 if resident_index % 3 == 1 else 22)
         citizen.wake_hour = 5 if resident_index % 3 == 0 else (7 if resident_index % 3 == 1 else 6)
