@@ -81,6 +81,9 @@ func _ready() -> void:
     if not test_mode: career.load_game()
     make_environment()
     city=City.new(); add_child(city)
+    # Hidden house interiors must not leave invisible collision walls in the city.
+    for room in city.interior_rooms:
+        _set_home_interior_active(room, false)
     player=Vehicle.new(); player.is_player=true; add_child(player)
     player.configure(career.selected,career.level(career.selected)); player.respawn(Vector3(-120,0,63),Vector3.FORWARD)
     player.visible=false; player.enabled=false
@@ -355,6 +358,23 @@ func _inside_vip_zone(pos: Vector3) -> bool:
     var local := pos - Vector3(40, 0, 40)
     return local.x > 12.5 and local.x < 26.0 and local.z > -6.5 and local.z < 5.5
 
+func _set_home_interior_collision(node: Node, enabled: bool) -> void:
+    if node is StaticBody3D:
+        node.collision_layer = 1 if enabled else 0
+        node.collision_mask = 0
+    elif node is CollisionShape3D:
+        node.disabled = not enabled
+    elif node is CollisionPolygon3D:
+        node.disabled = not enabled
+    for child in node.get_children():
+        _set_home_interior_collision(child, enabled)
+
+func _set_home_interior_active(room: Node3D, enabled: bool) -> void:
+    if not is_instance_valid(room):
+        return
+    room.visible = enabled
+    _set_home_interior_collision(room, enabled)
+
 func interact_world() -> void:
     if not in_vehicle and active_interior == null:
         var club_panel := Vector3(9.6, 1.45, 34.8)
@@ -381,7 +401,7 @@ func interact_world() -> void:
             if item.room == active_interior and on_foot.global_position.distance_to(active_interior.to_global(item.position)) <= 2.7:
                 on_foot.set_interaction(item.action)
                 return
-        active_interior.visible = false
+        _set_home_interior_active(active_interior, false)
         on_foot.set_interaction("")
         on_foot.global_position = outside_position
         active_interior = null
@@ -394,7 +414,7 @@ func interact_world() -> void:
                 return
             outside_position = entrance + Vector3(0,0,2.0)
             active_interior = room
-            room.visible = true
+            _set_home_interior_active(room, true)
             on_foot.global_position = room.global_position + Vector3(1.55,0,0.2)
             if is_instance_valid(world_audio): world_audio.play_event("door")
             return
