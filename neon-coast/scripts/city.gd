@@ -243,10 +243,10 @@ func build_interiors() -> void:
 
 func build_citizens() -> void:
     var residents: Array[Dictionary] = [
-        {"name":"Maya","avatar":"f01","district":"OLD QUARTER","route":[Vector3(-52,0.2,-52),Vector3(-45,0.2,-52),Vector3(-45,0.2,-43),Vector3(-52,0.2,-43)]},
-        {"name":"Daniel","avatar":"m01","district":"OLD QUARTER","route":[Vector3(-28,0.2,-50),Vector3(-22,0.2,-50),Vector3(-22,0.2,-42),Vector3(-28,0.2,-42)]},
-        {"name":"Lia","avatar":"f03","district":"SUNSET BEACH","route":[Vector3(-55,0.2,30),Vector3(-47,0.2,30),Vector3(-47,0.2,49),Vector3(-55,0.2,49)]},
-        {"name":"Ravi","avatar":"m02","district":"SUNSET BEACH","route":[Vector3(-28,0.2,30),Vector3(-20,0.2,30),Vector3(-20,0.2,48),Vector3(-28,0.2,48)]},
+        {"name":"Maya","avatar":"f01","district":"OLD QUARTER","route":[Vector3(-52,0.2,-52),Vector3(-40,0.2,-52),Vector3(-40,0.2,-46),Vector3(-52,0.2,-46)]},
+        {"name":"Daniel","avatar":"m01","district":"OLD QUARTER","route":[Vector3(-28,0.2,-50),Vector3(-40,0.2,-50),Vector3(-40,0.2,-46),Vector3(-28,0.2,-46)]},
+        {"name":"Lia","avatar":"f03","district":"SUNSET BEACH","route":[Vector3(-55,0.2,30),Vector3(-40,0.2,30),Vector3(-40,0.2,40),Vector3(-55,0.2,40)]},
+        {"name":"Ravi","avatar":"m02","district":"SUNSET BEACH","route":[Vector3(-28,0.2,30),Vector3(-40,0.2,30),Vector3(-40,0.2,40),Vector3(-28,0.2,40)]},
         {"name":"Noah","avatar":"m01","district":"DOWNTOWN","route":[Vector3(75,0.2,-48),Vector3(84,0.2,-48),Vector3(84,0.2,-38),Vector3(75,0.2,-38)]},
         {"name":"Asha","avatar":"f01","district":"DOWNTOWN","route":[Vector3(110,0.2,35),Vector3(120,0.2,35),Vector3(120,0.2,45),Vector3(110,0.2,45)]},
         {"name":"Imran","avatar":"m02","district":"PORT MERIDIAN","route":[Vector3(125,0.2,105),Vector3(135,0.2,105),Vector3(135,0.2,115),Vector3(125,0.2,115)]},
