@@ -1,18 +1,22 @@
 extends AudioStreamPlayer3D
-## Recorded engine sample player. Procedural engine synthesis has been removed.
+## Recorded engine sample player. No procedural engine synthesis.
+## Source: "Racing Car Engine Sound Loops" by domasx2, OpenGameArt.
+## CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+## Original recording source is public domain; loop asset released as CC0.
 var car: CharacterBody3D
 
 func _ready() -> void:
     max_distance = 95.0
     unit_size = 14.0
     volume_db = -80.0
-    var path := "res://assets/audio/car-engine-loop.ogg"
+    var path := "res://assets/audio/car-engine-loop.wav"
     if ResourceLoader.exists(path):
-        stream = load(path)
-        if stream is AudioStreamOggVorbis:
-            (stream as AudioStreamOggVorbis).loop = true
-        volume_db = -22.0
-        play()
+        var engine_stream := load(path) as AudioStreamWAV
+        if engine_stream != null:
+            engine_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+            stream = engine_stream
+            volume_db = -22.0
+            play()
 
 func _process(_delta: float) -> void:
     if not playing or not is_instance_valid(car):
