@@ -19,6 +19,12 @@ var nitro: ProgressBar
 var map: Control
 var touch: Control
 var menu_page: String = "home"
+var selected_avatar: String = "m01"
+var multiplayer_mode: bool = false
+var lan_address: LineEdit
+var lan_status: Label
+var camera_button: Button
+var version_label: Label
 var mobile: bool = OS.has_feature("mobile")
 
 func _ready() -> void:
@@ -41,7 +47,7 @@ func _ready() -> void:
     race_label=label(left,"",18)
     map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,180); map.custom_minimum_size=Vector2(210,210); map.size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_STOP
     var controls := HBoxContainer.new(); dashboard.add_child(controls); controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls.offset_left=-330; controls.offset_top=22; controls.offset_right=-20; controls.offset_bottom=68; controls.grow_horizontal=Control.GROW_DIRECTION_BEGIN
-    button(controls,"CAM","camera"); toggle_button = button(controls,"ENTER / EXIT  [F]","interact"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
+    camera_button = button(controls,"CAM","camera"); toggle_button = button(controls,"ENTER / EXIT  [F]","interact"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
     vehicle_button = button(dashboard, "EXIT TRUCK", "interact")
     vehicle_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
     vehicle_button.offset_left = -210
@@ -64,6 +70,7 @@ func _ready() -> void:
     panel.add_theme_stylebox_override("panel",backdrop)
     var scroll := ScrollContainer.new(); panel.add_child(scroll); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
     menu_box=VBoxContainer.new(); scroll.add_child(menu_box); menu_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; menu_box.add_theme_constant_override("separation",12)
+    version_label=Label.new(); overlay.add_child(version_label); version_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); version_label.offset_left=-190; version_label.offset_top=-34; version_label.offset_right=-18; version_label.offset_bottom=-12; version_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT; version_label.add_theme_font_size_override("font_size",12); version_label.modulate=Color("a8b0b2"); version_label.text="LEROY  v%s" % ProjectSettings.get_setting("application/config/version","1.0.0"); version_label.visible=false
 
 func label(parent: Node, text: String, font_size: int = 18) -> Label:
     var node := Label.new(); parent.add_child(node); node.text=text; node.add_theme_font_size_override("font_size",font_size)
@@ -76,6 +83,7 @@ func button(parent: Node, text: String, action: String, index: int = -1, disable
 
 func begin_menu(title: String, subtitle: String) -> void:
     overlay.show(); dashboard.hide(); touch.active=false; touch.clear(); touch.queue_redraw()
+    if is_instance_valid(version_label): version_label.hide()
     for child in menu_box.get_children(): menu_box.remove_child(child); child.queue_free()
     label(menu_box,"N E O N   /   C O A S T",15).modulate=Color("60dac5")
     label(menu_box,title,36)
