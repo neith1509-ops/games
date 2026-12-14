@@ -83,6 +83,7 @@ func _ready() -> void:
     multiplayer.connection_failed.connect(func(): hud.show_lan_status("CONNECTION FAILED. CHECK IP AND WI-FI."))
     multiplayer.server_disconnected.connect(func(): hud.show_lan_status("DISCONNECTED FROM HOST."))
     if not test_mode: career.load_game()
+    selected_avatar = career.avatar
     make_environment()
     city=City.new(); add_child(city)
     # Hidden house interiors must not leave invisible collision walls in the city.
@@ -106,7 +107,7 @@ func _ready() -> void:
         car.respawn(points[0],(points[1]-points[0]).normalized())
         traffic.append(car); traffic_ai.append(Driver.new(car,points,12.0+(i%4)*1.5))
     make_marker()
-    hud=HUD.new(); add_child(hud); hud.action_requested.connect(on_action)
+    hud=HUD.new(); add_child(hud); hud.selected_avatar=selected_avatar; hud.action_requested.connect(on_action)
     hud.keypad_submitted.connect(_on_keypad_submitted)
     hud.keypad_cancelled.connect(_close_access_panel)
     hud.punch_thrown.connect(_on_punch_thrown)
@@ -277,9 +278,12 @@ func on_action(action: String, index: int) -> void:
         "map":
             hud.hide_menu(); get_tree().paused=false; hud.map.call("set_expanded",true)
         "single":
+            hud.selected_avatar = selected_avatar
             hud.show_character_select(false)
         "character":
             selected_avatar = "m02" if index == 0 else "f08"
+            career.avatar = selected_avatar
+            career.save_game()
             on_foot.set_avatar(selected_avatar)
             hud.selected_avatar = selected_avatar
             hud.show_character_select(hud.multiplayer_mode)

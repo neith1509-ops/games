@@ -219,7 +219,7 @@ func show_home(career, in_race: bool = false) -> void:
     label(menu_box,"YOUR CITY. YOUR ROUTE.",15).modulate=Color("9fb8c1")
     var modes := VBoxContainer.new(); menu_box.add_child(modes)
     modes.add_theme_constant_override("separation",16)
-    var single := button(modes,"SINGLEPLAYER","single")
+    var single := button(modes,"SINGLEPLAYER  /  " + ("NEITH" if career.avatar == "m02" else "MIA"),"single")
     single.custom_minimum_size=Vector2(0,62)
     single.add_theme_font_size_override("font_size",22)
     button(modes,"CAREER / RACES","career")
@@ -348,7 +348,7 @@ func show_character_select(is_multiplayer: bool) -> void:
         var hover := style.duplicate()
         hover.bg_color=Color("2c7068") if entry[1] else Color("24464c")
         entry[0].add_theme_stylebox_override("hover",hover)
-    label(menu_box,"CURRENT MODEL: " + ("MALE  /  M01" if male_selected else "FEMALE  /  F01"),20).modulate=Color("f1c5e5")
+    label(menu_box,"CURRENT MODEL: " + ("NEITH  /  M02" if male_selected else "MIA  /  F08"),20).modulate=Color("f1c5e5")
     label(menu_box,"The female model uses adjusted natural proportions and the same realistic character rig.",14).modulate=Color("99b4bd")
     if is_multiplayer:
         button(menu_box,"WI-FI HOST / CREATE ROOM","host_lan")

@@ -28,8 +28,10 @@ func run() -> void:
     career.credits=5000
     check(career.buy(1) and career.selected==1,"eligible car purchase and selection")
     check(career.upgrade() and career.level(1)==1,"performance upgrade purchase")
+    career.avatar = "f08"
+    check(career.save_game(),"MIA protagonist choice is saved")
     var restored=Career.new(path); restored.load_game()
-    check(restored.selected==1 and restored.level(1)==1 and restored.stars()==3,"save round trip preserves career")
+    check(restored.selected==1 and restored.level(1)==1 and restored.stars()==3 and restored.avatar=="f08","save round trip preserves career and protagonist")
     var file:=FileAccess.open(path,FileAccess.WRITE); file.store_string("corrupted"); file.close()
     restored=Career.new(path); restored.load_game()
     check(restored.selected==1,"corrupted primary save falls back to backup")
@@ -39,6 +41,20 @@ func run() -> void:
     root.add_child(main); current_scene=main
     main.career=Career.new(path)
     await process_frame
+    check(main.on_foot.avatar_id=="m02" and main.on_foot.body_root.avatar=="m02","NEITH loads the integrated male rig")
+    var neith_anim: AnimationPlayer=main.on_foot.body_root.animation
+    for clip in ["idle","walk","run","crouch"]:
+        check(neith_anim.get_animation(clip).get_track_count()>0,"NEITH has valid " + clip + " animation tracks")
+    main.on_action("character",1)
+    check(main.on_foot.avatar_id=="f08" and main.on_foot.body_root.avatar=="f08","MIA switches to the integrated female rig")
+    var mia_anim: AnimationPlayer=main.on_foot.body_root.animation
+    for clip in ["idle","walk","run","crouch"]:
+        check(mia_anim.get_animation(clip).get_track_count()>0,"MIA has valid " + clip + " animation tracks")
+    var mia_saved=Career.new(path); mia_saved.load_game()
+    check(mia_saved.avatar=="f08","MIA selection persists after saving")
+    main.on_action("character",0)
+    var neith_saved=Career.new(path); neith_saved.load_game()
+    check(neith_saved.avatar=="m02","NEITH selection persists after switching back")
     var menu_rect: Rect2=main.hud.overlay.get_child(1).get_global_rect()
     check(menu_rect.position.x>=0 and menu_rect.position.y>=0 and menu_rect.end.x<=1281 and menu_rect.end.y<=721,"menu fits the viewport")
     check(main.city.modules.size()==36 and main.traffic.size()>8,"modular city and traffic spawn")

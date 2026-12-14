@@ -35,7 +35,7 @@ func _ready() -> void:
 
 func set_avatar(value: String) -> void:
     if value not in ["m01", "m02", "f01", "f03", "f08"]:
-        value = "m01"
+        value = "m02"
     if avatar_id == value and is_instance_valid(body_root):
         return
     avatar_id = value
