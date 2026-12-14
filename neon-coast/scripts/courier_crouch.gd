@@ -17,6 +17,11 @@ func _process_modification() -> void:
     _bend_leg(skeleton, ["UpperLeg.R", "Bip01 R Thigh", "Bip01 Right Thigh"], -0.30 * amount)
     _bend_leg(skeleton, ["LowerLeg.L", "Bip01 L Calf", "Bip01 Left Calf"], 0.48 * amount)
     _bend_leg(skeleton, ["LowerLeg.R", "Bip01 R Calf", "Bip01 Right Calf"], 0.48 * amount)
+    # Fold the upper body forward and keep the elbows slightly tucked.
+    _bend_leg(skeleton, ["Bip01 Spine1", "Spine1"], -0.12 * amount)
+    _bend_leg(skeleton, ["Bip01 Spine2", "Spine2"], -0.08 * amount)
+    _bend_leg(skeleton, ["Bip01 L UpperArm", "UpperArm.L"], -0.10 * amount)
+    _bend_leg(skeleton, ["Bip01 R UpperArm", "UpperArm.R"], -0.10 * amount)
 
 func _find_first(skeleton: Skeleton3D, names: Array) -> int:
     for bone_name in names:
