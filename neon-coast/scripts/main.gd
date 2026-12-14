@@ -306,15 +306,20 @@ func on_action(action: String, index: int) -> void:
 ## Drag direction on the fist button aims the punch relative to the camera.
 func _on_punch_thrown(direction: Vector2) -> void:
     if in_vehicle or not on_foot.enabled: return
-    var aim: Vector3 = camera_forward_for_punch(direction)
+    # A swipe aims the strike. With a simple tap, use the active movement stick.
+    var aim_input: Vector2 = direction
+    if aim_input.length() <= 0.35 and is_instance_valid(hud.touch):
+        var stick: Vector2 = hud.touch.joystick_value
+        if stick.length() > 0.20:
+            aim_input = stick
+    var aim: Vector3 = camera_forward_for_punch(aim_input)
     on_foot.rotation.y = atan2(-aim.x, -aim.z)
-    # An airborne punch also redirects horizontal momentum, giving the
-    # player a deliberate mid-air correction instead of only turning the mesh.
+    # An airborne punch redirects momentum toward the chosen attack direction.
     if not on_foot.is_on_floor():
         var air_speed: float = maxf(Vector2(on_foot.velocity.x, on_foot.velocity.z).length(), on_foot.run_speed * 0.72)
         on_foot.velocity.x = aim.x * air_speed
         on_foot.velocity.z = aim.z * air_speed
-    on_foot.play_punch()
+    on_foot.play_punch(Vector2(aim_input.x, 0.0))
 
 func camera_forward_for_punch(direction: Vector2) -> Vector3:
     if direction.length() <= 0.35:
