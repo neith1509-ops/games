@@ -18,6 +18,8 @@ func _ready() -> void:
     collider.position.y = 0.9
     add_child(collider)
     body_root = Character.new()
+    body_root.avatar = "male"
+    body_root.curvy = false
     add_child(body_root)
 
 func _physics_process(delta: float) -> void:
@@ -33,8 +35,11 @@ func _physics_process(delta: float) -> void:
         direction = direction.normalized()
     if direction.length() > 0.08:
         rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * turn_speed))
-    velocity.x = direction.x * walk_speed
-    velocity.z = direction.z * walk_speed
+    var move_speed: float = run_speed if Input.is_action_pressed("run") else walk_speed
+    velocity.x = direction.x * move_speed
+    velocity.z = direction.z * move_speed
+    if Input.is_action_just_pressed("jump") and is_on_floor():
+        velocity.y = jump_velocity
     if not is_on_floor():
         velocity.y -= 20.0 * delta
     else:
