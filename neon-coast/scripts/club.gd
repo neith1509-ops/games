@@ -355,8 +355,10 @@ func set_access_open(target: String, opened: bool) -> void:
         if is_instance_valid(surface_door): surface_door.visible = not opened
     elif target == "vip":
         if is_instance_valid(vip_door): vip_door.visible = not opened
-        for door in vip_room_doors:
-            if is_instance_valid(door): door.visible = not opened
+    elif target.begins_with("vip_room_"):
+        var room_index: int = target.get_slice("_", 2).to_int()
+        if room_index >= 0 and room_index < vip_room_doors.size() and is_instance_valid(vip_room_doors[room_index]):
+            vip_room_doors[room_index].visible = not opened
 
 
 func _sound() -> void:
