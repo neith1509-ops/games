@@ -39,9 +39,15 @@ func run() -> void:
     var main=load("res://scenes/main.tscn").instantiate()
     root.add_child(main); current_scene=main
     check(main.on_foot.avatar=="m01" and main.on_foot.body_root.avatar=="m01","NEITH loads the male rig")
+    var neith_anim: AnimationPlayer=main.on_foot.body_root.animation
+    check(neith_anim.current_animation=="idle" and neith_anim.get_animation("idle").get_track_count()>0,"NEITH loads a valid captured idle animation")
+    check(neith_anim.get_animation("walk").get_track_count()>0 and neith_anim.get_animation("run").get_track_count()>0,"NEITH has valid walk and run animation tracks")
     main.career=Career.new(path)
     main.on_action("character",-1)
     check(main.on_foot.avatar=="female" and main.on_foot.body_root.avatar=="female","MIA switches to the female rig")
+    var mia_anim: AnimationPlayer=main.on_foot.body_root.animation
+    check(mia_anim.current_animation=="idle" and mia_anim.get_animation("idle").get_track_count()>0,"MIA loads a valid idle animation")
+    check(mia_anim.get_animation("walk").get_track_count()>0 and mia_anim.get_animation("run").get_track_count()>0,"MIA has valid walk and run animation tracks")
     main.on_action("character",-1)
     check(main.on_foot.avatar=="m01" and main.on_foot.body_root.avatar=="m01","switching back restores NEITH")
     await process_frame
