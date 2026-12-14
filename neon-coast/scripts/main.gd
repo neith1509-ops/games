@@ -178,13 +178,13 @@ func on_action(action: String, index: int) -> void:
             get_tree().paused=true; hud.show_home(career,active_event>=0)
         "career":
             get_tree().paused=true; hud.show_career(career)
-        "garage":
-            get_tree().paused=true; hud.show_garage(career)
+        "vehicles":
+            get_tree().paused=true; hud.show_vehicles(career)
         "race":
             start_race(index)
         "buy":
             if career.buy(index): player.configure(career.selected,career.level(career.selected))
-            hud.show_garage(career)
+            hud.show_vehicles(career)
         "upgrade":
             if career.upgrade(): player.configure(career.selected,career.level(career.selected))
             hud.show_garage(career)
@@ -195,7 +195,7 @@ func on_action(action: String, index: int) -> void:
         "camera":
             if in_vehicle: camera_mode=1-camera_mode
         "map":
-            hud.show_map_menu()
+            hud.hide_menu(); get_tree().paused=false; hud.map.set_expanded(true)
         "single":
             hud.show_character_select(false)
         "character":
