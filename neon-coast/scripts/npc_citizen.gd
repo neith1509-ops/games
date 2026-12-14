@@ -23,6 +23,7 @@ var conversation: Array[String] = []
 var dialogue_history: Array[String] = []
 var dialogue_count: int = 0
 var last_dialogue: String = ""
+var last_topic: String = ""
 var occupation: String = "Resident"
 var household_id: String = ""
 var sleep_start_hour: int = 22
@@ -190,8 +191,8 @@ func get_dialogue(hour: int) -> String:
     var line: String = ""
     if hour >= sleep_start_hour or hour < wake_hour:
         line = "I'm heading to bed. It's quiet in %s at this hour." % district_name
-    elif dialogue_count > 1 and not last_dialogue.is_empty():
-        line = "Good to see you again. Last time we talked about: %s" % last_dialogue
+    elif dialogue_count > 1 and not last_topic.is_empty():
+        line = "Good to see you again. I remember we talked about: %s" % last_topic
     elif hour >= 6 and hour < 11:
         line = "Good morning! The streets are waking up."
     elif hour >= 12 and hour < 14:
@@ -214,6 +215,8 @@ func get_dialogue(hour: int) -> String:
         line = "The port is busy today. Lots of deliveries coming through."
     else:
         line = "Downtown is always moving. Keep exploring!"
+    if not line.begins_with("Good to see you again."):
+        last_topic = line
     last_dialogue = line
     dialogue_history.append(line)
     if dialogue_history.size() > 8:
