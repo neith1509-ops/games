@@ -345,5 +345,11 @@ func update_streaming(center: Vector3) -> void:
         var distance: float = Vector2(block.global_position.x-center.x, block.global_position.z-center.z).length()
         block.visible = distance < (165.0 if mobile_device else 235.0)
     for citizen in citizens:
+        if not is_instance_valid(citizen):
+            continue
         var resident_distance: float = Vector2(citizen.global_position.x-center.x, citizen.global_position.z-center.z).length()
-        citizen.set_active(resident_distance < (115.0 if mobile_device else 165.0))
+        # Hysteresis prevents residents flickering at the streaming boundary.
+        var enter_radius: float = 115.0 if mobile_device else 165.0
+        var exit_radius: float = 135.0 if mobile_device else 190.0
+        var should_be_active: bool = resident_distance < (exit_radius if citizen.active else enter_radius)
+        citizen.set_active(should_be_active)
