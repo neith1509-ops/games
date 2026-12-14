@@ -70,10 +70,10 @@ func _physics_process(delta: float) -> void:
     var accel_load: float = clampf((engine / maxf(acceleration,1.0))*0.055,-0.08,0.08)
     model.rotation.z = lerpf(model.rotation.z,-steering_visual*clampf(speed/18.0,-1.0,1.0)*0.075-lateral_load,minf(1,delta*4.5))
     model.rotation.x = lerpf(model.rotation.x,accel_load,minf(1,delta*3.8))
-    model.position.y = lerpf(model.position.y,0.045+absf(side_speed)*0.006+absf(speed)*0.0007,minf(1,delta*5.0))
+    # Keep wheel pivots fixed relative to the chassis to prevent tyres clipping into the road.
+    model.position.y = 0.0
     for i in wheels.size():
         wheels[i].rotation.y = -steering_visual*0.4 if i<2 else 0
-        wheels[i].position.y = lerpf(wheels[i].position.y, -0.04 + sin(travel*1.6 + float(i%2)*PI)*0.012,minf(1,delta*7.0))
         # Spin the tire/rim assembly around its local axle, leaving steering independent.
         for part in wheels[i].get_children():
             if not part.has_meta("fixed"): part.rotation.x -= speed*delta/0.36
