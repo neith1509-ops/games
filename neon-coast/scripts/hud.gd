@@ -12,7 +12,6 @@ var speed_label: Label
 var race_label: Label
 var hint: Label
 var countdown: Label
-var nitro: ProgressBar
 var map: Control
 var touch: Control
 var menu_page: String = "home"
