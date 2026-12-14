@@ -21,24 +21,24 @@ var mobile: bool = OS.has_feature("mobile")
 func _ready() -> void:
     process_mode=Node.PROCESS_MODE_ALWAYS
     root=Control.new(); add_child(root); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); root.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    var theme := Theme.new(); theme.default_font_size=18
+    var theme := Theme.new(); theme.default_font_size=17
     theme.set_color("font_color","Label",Color("e7eeeb"))
     theme.set_color("font_color","Button",Color("e7eeeb"))
     for type in ["normal","hover","pressed","focus","disabled"]:
         var style := StyleBoxFlat.new(); style.set_corner_radius_all(8); style.content_margin_left=18; style.content_margin_right=18; style.content_margin_top=10; style.content_margin_bottom=10
-        style.bg_color=Color("24464c") if type in ["hover","focus","pressed"] else Color("172e3c")
+        style.bg_color=Color("46534c") if type in ["hover","focus","pressed"] else Color("202a2a")
         if type=="disabled": style.bg_color=Color("18242c")
-        style.border_color=Color("4bbaac") if type=="focus" else Color("305160"); style.set_border_width_all(1)
+        style.border_color=Color("d0b88b") if type=="focus" else Color("53605b"); style.set_border_width_all(1)
         theme.set_stylebox(type,"Button",style)
     root.theme=theme
     dashboard=Control.new(); root.add_child(dashboard); dashboard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); dashboard.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var left := VBoxContainer.new(); dashboard.add_child(left); left.position=Vector2(26,20)
-    var title := label(left,"NEON / COAST",24); title.modulate=Color("6ee3cb")
+    var title := label(left,"NEON COAST  /  MERIDIAN",22); title.modulate=Color("d9c6a2")
     stats=label(left,"",17)
     race_label=label(left,"",18)
     map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,140); map.custom_minimum_size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var controls := HBoxContainer.new(); dashboard.add_child(controls); controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls.offset_left=-330; controls.offset_top=22; controls.offset_right=-20; controls.offset_bottom=68
-    button(controls,"CAM","camera"); button(controls,"ENTER / EXIT  [F]","vehicle_toggle"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
+    button(controls,"CAMERA","camera"); button(controls,"ENTER / EXIT","vehicle_toggle"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
     var lower := VBoxContainer.new(); dashboard.add_child(lower); lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); lower.offset_left=-260; lower.offset_top=-176 if not mobile else -370; lower.offset_right=-34; lower.offset_bottom=-36 if not mobile else -230; lower.custom_minimum_size=Vector2(226,140)
     speed_label=label(lower,"000",58)
     label(lower,"KM/H     //     NITRO",14).modulate=Color("82aaa9")
