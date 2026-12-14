@@ -1,5 +1,6 @@
 extends Node3D
 const Catalog = preload("res://scripts/catalog.gd")
+const Models = preload("res://scripts/models.gd")
 const Career = preload("res://scripts/career.gd")
 const City = preload("res://scripts/city.gd")
 const Vehicle = preload("res://scripts/vehicle.gd")
