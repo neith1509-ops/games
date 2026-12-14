@@ -26,6 +26,8 @@ var dialogue_count: int = 0
 var last_dialogue: String = ""
 var last_topic: String = ""
 var occupation: String = "Resident"
+var workplace_name: String = ""
+var workplace_position: Vector3 = Vector3.ZERO
 var household_id: String = ""
 var sleep_start_hour: int = 22
 var wake_hour: int = 6
@@ -121,6 +123,20 @@ func _process(delta: float) -> void:
         if is_instance_valid(visual):
             visual.move(0.0)
         return
+    # During work shifts, residents walk to their assigned public workplace and stay there.
+    if routine_phase == "work" and workplace_position != Vector3.ZERO:
+        var work_offset: Vector3 = workplace_position - global_position
+        work_offset.y = 0.0
+        if work_offset.length() <= 1.1:
+            visual.move(0.0)
+            return
+        var work_direction: Vector3 = work_offset.normalized()
+        global_position += work_direction * walk_speed * delta
+        rotation.y = atan2(work_direction.x, work_direction.z)
+        visual.position = Vector3.ZERO
+        visual.rotation = Vector3.ZERO
+        visual.move(walk_speed)
+        return
     # Residents spend evenings at home and sleep in their own bedrooms.
     if (routine_phase == "sleep" or routine_phase == "home") and is_instance_valid(home_room):
         if inside_home:
@@ -209,6 +225,8 @@ func get_dialogue(hour: int) -> String:
     var line: String = ""
     if hour >= sleep_start_hour or hour < wake_hour:
         line = "I'm heading to bed. It's quiet in %s at this hour." % district_name
+    elif routine_phase == "work" and not workplace_name.is_empty():
+        line = "I work at %s. I am on shift right now." % workplace_name
     elif dialogue_count > 1 and not last_topic.is_empty():
         line = "Good to see you again. I remember we talked about: %s" % last_topic
     elif hour >= 6 and hour < 11:
