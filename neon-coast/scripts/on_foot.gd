@@ -62,11 +62,11 @@ func toggle_crouch() -> void:
     if is_instance_valid(body_root):
         body_root.set_crouch(1.0 if crouched else 0.0)
 
-func play_punch() -> void:
+func play_punch(direction: Vector2 = Vector2.ZERO) -> void:
     if not enabled or interaction_state != "":
         return
     if is_instance_valid(body_root):
-        body_root.play_punch()
+        body_root.play_punch(direction, crouched, not is_on_floor())
     punched.emit()
 
 func set_interaction(value: String) -> void:
@@ -105,10 +105,8 @@ func _physics_process(delta: float) -> void:
     var forward_input := Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
     var side_input := Input.get_axis("left", "right")
     var direction := camera_forward * forward_input + camera_right * side_input
-    # Mobile sprint is an auto-run toggle: camera direction steers the player
-    # even when the virtual stick is untouched.
-    if direction.length() < 0.08 and OS.has_feature("mobile") and Input.is_action_pressed("run") and not crouched:
-        direction = camera_forward
+    # Sprint changes speed only while the movement stick/keys provide direction.
+    # Pressing sprint with a neutral stick must never start auto-running.
     if direction.length() > 1.0:
         direction = direction.normalized()
 
@@ -116,7 +114,9 @@ func _physics_process(delta: float) -> void:
     # laterally relative to it, rather than twisting toward every stick input.
     rotation.y = lerp_angle(rotation.y, atan2(-camera_forward.x, -camera_forward.z), minf(1.0, delta * turn_speed))
 
-    var move_speed: float = 1.75 if crouched else (run_speed if Input.is_action_pressed("run") else walk_speed)
+    var has_movement_input: bool = direction.length() > 0.08
+    var sprinting: bool = Input.is_action_pressed("run") and has_movement_input and not crouched
+    var move_speed: float = 1.55 if crouched else (run_speed if sprinting else walk_speed)
     velocity.x = direction.x * move_speed
     velocity.z = direction.z * move_speed
 
