@@ -215,6 +215,11 @@ func _vip() -> void:
     _sofa(Vector3(24.6, 0.6, -0.5), PI / 2, velvet)
     _block(Vector3(20, 1.0, -0.5), Vector3(2.0, 0.1, 1.2), Models.material(Color("111015"), 0.9))
     _sign(Vector3(19, 4.2, 5.4), "V I P", Color("ffcf6a"), 80)
+    # Local VIP checkpoint staff and reserved guests.
+    _npc("m02", Vector3(10.8, 0.6, -3.2), PI / 2, "m_idle_neutral_01", "black")
+    _npc("m01", Vector3(16.2, 0.6, -1.0), PI / 2, "m_gestic_talk_relaxed_01", "black")
+    _npc("f03", Vector3(22.0, 0.6, 1.0), -PI / 2, "f_gestic_talk_relaxed_01", "red")
+    _npc("m02", Vector3(23.2, 0.6, -2.8), PI, "m_drink_drinking", "black")
     _npc("female", Vector3(17, 0.6, 1.5), 2.0, "f_dancing_affective", "red")
     _npc("m01", Vector3(19.5, 0.6, 2), 0.6, "m_drink_drinking")
     _npc("f01", Vector3(22, 0.6, -2), -1.2, "f_gestic_talk_relaxed_01")
