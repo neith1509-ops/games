@@ -252,8 +252,10 @@ func build_citizens() -> void:
         citizen.avatar_id = data.avatar
         citizen.district_name = data.district
         citizen.route.assign(data.route)
+        citizen.home_position = data.route[0]
         add_child(citizen)
         citizen.global_position = data.route[0]
+        citizen.set_world_hour(world_hour)
         citizens.append(citizen)
 
 func _process(delta: float) -> void:
@@ -261,6 +263,19 @@ func _process(delta: float) -> void:
     if clock_elapsed >= 60.0:
         clock_elapsed -= 60.0
         world_hour = (world_hour + 1) % 24
+        for citizen in citizens:
+            if is_instance_valid(citizen):
+                citizen.set_world_hour(world_hour)
+    # Nearby residents occasionally pause to acknowledge one another.
+    if Engine.get_process_frames() % 90 == 0:
+        for i in citizens.size():
+            var resident = citizens[i]
+            if not is_instance_valid(resident) or not resident.active:
+                continue
+            for j in range(i + 1, citizens.size()):
+                var other = citizens[j]
+                if is_instance_valid(other) and other.active and resident.try_socialize(other):
+                    break
 
 func update_streaming(center: Vector3) -> void:
     stream_elapsed += get_process_delta_time()
