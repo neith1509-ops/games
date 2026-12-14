@@ -39,6 +39,7 @@ var recovering: float = 0
 var finish_result: Dictionary = {}
 var test_mode: bool = false
 var vip_access_granted: bool = false
+var vip_rooms_unlocked: Dictionary = {}
 var keypad_active: bool = false
 var keypad_target: String = ""
 var keypad_focus_position: Vector3 = Vector3.ZERO
@@ -263,11 +264,14 @@ func _close_access_panel() -> void:
     hud.close_keypad()
     camera.fov = 66.0
 
-func _request_vip_access(focus_position: Vector3 = Vector3(51.8, -6.05, 39.5)) -> void:
-    if vip_access_granted:
+func _request_vip_access(target: String = "vip", focus_position: Vector3 = Vector3(51.8, -6.05, 39.5)) -> void:
+    if target == "vip" and vip_access_granted:
         hud.hint.text = "VIP ACCESS ALREADY GRANTED"
         return
-    _open_access_panel("vip", focus_position)
+    if target.begins_with("vip_room_") and vip_rooms_unlocked.get(target, false):
+        hud.hint.text = "PRIVATE LOUNGE ALREADY UNLOCKED"
+        return
+    _open_access_panel(target, focus_position)
 
 func _on_keypad_submitted(code: String, target: String) -> void:
     if code == VIP_ACCESS_CODE:
@@ -280,6 +284,10 @@ func _on_keypad_submitted(code: String, target: String) -> void:
             city.club.set_access_open("vip", true)
             on_foot.global_position = Vector3(59.0, -6.8, 39.5)
             hud.hint.text = "VIP ACCESS GRANTED  /  VELVET TIDE"
+        elif target.begins_with("vip_room_"):
+            vip_rooms_unlocked[target] = true
+            city.club.set_access_open(target, true)
+            hud.hint.text = "PRIVATE LOUNGE UNLOCKED"
     else:
         hud.hint.text = "ACCESS DENIED  /  INCORRECT CODE"
     _close_access_panel()
@@ -321,12 +329,12 @@ func interact_world() -> void:
             return
         var vip_entry := Vector3(53.3, -6.1, 39.5)
         if on_foot.global_position.distance_to(vip_entry) <= 3.2:
-            _request_vip_access(Vector3(51.8, -6.05, 39.5))
+            _request_vip_access("vip", Vector3(51.8, -6.05, 39.5))
             return
         for room_index in 3:
             var room_panel := Vector3(54.2, -6.05, 50.0 + room_index * 6.6)
             if on_foot.global_position.distance_to(room_panel) <= 3.0:
-                _request_vip_access(room_panel)
+                _request_vip_access("vip_room_%s" % room_index, room_panel)
                 return
     if not in_vehicle and active_interior == null and _talk_to_nearest_citizen():
         return
