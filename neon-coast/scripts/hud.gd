@@ -97,6 +97,7 @@ func show_home(career, in_race: bool = false) -> void:
     button(character_row,"FEMALE  " + ("[SELECTED]" if selected_avatar.begins_with("f") else ""), "character",1)
     button(menu_box,"PLAY  /  " + ("RESUME RACE" if in_race else "FREE ROAM"),"resume")
     button(menu_box,"CITY ACTIVITIES  /  Optional challenges","career")
+    button(menu_box,"VEHICLES  /  Optional","vehicles")
     
     var row := HBoxContainer.new(); menu_box.add_child(row)
     button(row,"SOUND: ON" if career.sound else "SOUND: OFF","sound")
@@ -104,7 +105,7 @@ func show_home(career, in_race: bool = false) -> void:
     button(row,"TOUCH: ON" if mobile else "TOUCH: OFF","touch")
     if not OS.has_feature("mobile"): button(row,"QUIT","quit")
     label(menu_box,"EXPLORE THE CITY  •  VISIT HOME  •  RELAX  •  DRIVE WHEN YOU WANT",15)
-    label(menu_box,"TAP THE MINIMAP TO OPEN THE FULL CITY MAP",14).modulate=Color("99b4bd")
+    label(menu_box,"TAP THE MINIMAP TO EXPAND THE CITY MAP",14).modulate=Color("99b4bd")
     focus_first()
 
 func show_character_select(is_multiplayer: bool) -> void:
@@ -161,8 +162,8 @@ func show_career(career) -> void:
         label(menu_box,"COAST CHAMPION  /  Championship completed!",22).modulate=Color("f4c886")
     button(menu_box,"BACK","home"); focus_first()
 
-func show_garage(career) -> void:
-    menu_page="garage"; begin_menu("GARAGE / BUILD YOUR RIDE","$%s   •   %s stars   •   Upgrades improve speed, acceleration, and grip." % [career.credits,career.stars()])
+func show_vehicles(career) -> void:
+    menu_page="vehicles"; begin_menu("YOUR VEHICLES","$%s   •   %s stars   •   Upgrades improve speed, acceleration, and grip." % [career.credits,career.stars()])
     for i in Catalog.VEHICLES.size():
         var car: Dictionary=Catalog.VEHICLES[i]
         var text: String="%s     %s km/h     " % [car.name,int(minf(car.speed,33.0)*3.6)]
@@ -170,7 +171,7 @@ func show_garage(career) -> void:
         button(menu_box,text,"buy",i,i not in career.owned and (career.credits<car.price or career.stars()<car.stars))
     var level: int=career.level(career.selected)
     button(menu_box,"PERFORMANCE KIT  %s/3    /    %s" % [level,"MAXED" if level>=3 else "$%s" % Catalog.upgrade_cost(level)],"upgrade",-1,level>=3 or career.credits<Catalog.upgrade_cost(level))
-    label(menu_box,"Your selected car and upgrades apply when you leave the garage.\nCredits are earned in career races; no purchases or online account needed.",16)
+    label(menu_box,"Vehicles are optional. Explore the city on foot or take a car from your home parking.\nCredits are earned through optional city activities.",16)
     button(menu_box,"BACK","home"); focus_first()
 
 func show_result(event_name: String, result: Dictionary, elapsed: float, timed_out: bool) -> void:
