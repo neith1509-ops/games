@@ -24,8 +24,9 @@ var cockpit_hands: Node3D
 var sunlight: DirectionalLight3D
 var world_environment: Environment
 var world_sky_material: ProceduralSkyMaterial
-var engine_audio: AudioStreamPlayer
+var engine_audio: AudioStreamPlayer3D
 var world_audio: Node
+var menu_music: AudioStreamPlayer
 var ambient_audio_timer: float = 0.0
 var streaming_timer: float = 0.0
 var lighting_timer: float = 0.0
@@ -108,6 +109,16 @@ func _ready() -> void:
         traffic.append(car); traffic_ai.append(Driver.new(car,points,12.0+(i%4)*1.5))
     make_marker()
     hud=HUD.new(); add_child(hud); hud.selected_avatar=selected_avatar; hud.action_requested.connect(on_action)
+    hud.menu_visibility_changed.connect(set_menu_music)
+    menu_music = AudioStreamPlayer.new()
+    menu_music.name = "MenuMusic"
+    menu_music.process_mode = Node.PROCESS_MODE_ALWAYS
+    menu_music.volume_db = -18.0
+    var menu_stream := load("res://assets/audio/menu-loop.ogg") as AudioStreamOggVorbis
+    if menu_stream != null:
+        menu_stream.loop = true
+        menu_music.stream = menu_stream
+    add_child(menu_music)
     hud.keypad_submitted.connect(_on_keypad_submitted)
     hud.keypad_cancelled.connect(_close_access_panel)
     hud.punch_thrown.connect(_on_punch_thrown)
@@ -118,9 +129,10 @@ func _ready() -> void:
     engine_audio=EngineAudio.new(); engine_audio.car=player; add_child(engine_audio)
     world_audio=load("res://scripts/world_audio.gd").new()
     add_child(world_audio)
-    on_foot.jumped.connect(func(): world_audio.play_event("jump"))
-    on_foot.footstep.connect(func(): world_audio.play_event("step"))
-    on_foot.punched.connect(func(): world_audio.play_event("punch"))
+    on_foot.footstep.connect(func():
+        var surface: String = "wood" if active_interior != null else "concrete"
+        world_audio.play_event("step", surface, on_foot.global_position + Vector3.UP * 0.12)
+    )
     apply_settings()
     hud.set_vehicle_mode(false)
     hud.show_home(career); get_tree().paused=true
@@ -497,7 +509,7 @@ func interact_world() -> void:
         return
     if in_vehicle:
         toggle_vehicle_mode()
-        if is_instance_valid(world_audio): world_audio.play_event("door")
+        if is_instance_valid(world_audio): world_audio.play_event("door_open", "concrete", on_foot.global_position)
         return
     if active_interior != null:
         for item in city.interactables:
@@ -506,6 +518,7 @@ func interact_world() -> void:
                 return
         var leaving_room := active_interior
         _set_home_interior_active(leaving_room, false)
+        if is_instance_valid(world_audio): world_audio.play_event("door_close", "concrete", on_foot.global_position)
         on_foot.set_interaction("")
         on_foot.global_position = outside_position
         on_foot.velocity = Vector3.ZERO
@@ -526,7 +539,7 @@ func interact_world() -> void:
                 door_tween.finished.connect(func(): finish_enter_room(room))
             else:
                 finish_enter_room(room)
-            if is_instance_valid(world_audio): world_audio.play_event("door")
+            if is_instance_valid(world_audio): world_audio.play_event("door_open", "concrete", entrance)
             return
     toggle_vehicle_mode()
 
@@ -587,6 +600,14 @@ func _update_npc_ambient_audio(delta: float, listener_position: Vector3) -> void
         var chosen: Dictionary = candidates[randi() % candidates.size()]
         world_audio.play_event_at(str(chosen.event), chosen.position)
 
+func set_menu_music(enabled: bool) -> void:
+    if not is_instance_valid(menu_music): return
+    if enabled and career.sound and menu_music.stream != null:
+        if not menu_music.playing: menu_music.play()
+        menu_music.volume_db = -18.0
+    else:
+        menu_music.stop()
+
 func apply_settings() -> void:
     var mobile_device: bool = OS.has_feature("mobile")
     # Keep real-time shadows on mobile; use moderate MSAA instead of removing image quality.
@@ -598,8 +619,9 @@ func apply_settings() -> void:
         world.environment.ssil_enabled=not mobile_device
         world.environment.ssr_enabled=not mobile_device
         world.environment.glow_enabled=true
-    engine_audio.volume_db=-23 if career.sound else -80
+    engine_audio.volume_db=-22 if career.sound and engine_audio.playing else -80
     city.club.set_sound(career.sound)
+    set_menu_music(is_instance_valid(hud) and hud.overlay.visible)
 
 func clear_race() -> void:
     for driver in racers:
