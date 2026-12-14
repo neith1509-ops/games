@@ -2,6 +2,7 @@ extends Control
 ## Analog steering and independent touch buttons for mobile play.
 var fingers: Dictionary = {}
 var zones: Dictionary = {}
+signal action_tapped(action: String)
 var active: bool = false
 var vehicle_mode: bool = true
 var joystick_id: int = -1
@@ -49,6 +50,7 @@ func _input(event: InputEvent) -> void:
                     if zones[action].has_point(event.position):
                         fingers[event.index] = action
                         Input.action_press(action)
+                        if action == "interact": action_tapped.emit(action)
                         get_viewport().set_input_as_handled()
                         break
         else:

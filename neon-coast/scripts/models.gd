@@ -92,7 +92,7 @@ static func car(parent: Node3D, color: Color, variant: int = 0) -> Dictionary:
     var wheels: Array = []
     for wheel in found:
         var placed: Transform3D = relative_transform(root, wheel)
-        var pivot := Node3D.new(); root.add_child(pivot); pivot.position = placed.origin + holder.position
+        var pivot := Node3D.new(); root.add_child(pivot); pivot.position = placed.origin
         var spin := Node3D.new(); pivot.add_child(spin)
         wheel.get_parent().remove_child(wheel); wheel.owner = null; spin.add_child(wheel)
         wheel.transform = Transform3D(placed.basis, Vector3.ZERO)

@@ -148,7 +148,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
     if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(hud) and not test_mode:
         get_tree().paused=true; hud.show_home(career,active_event>=0)
-        for action in ["accelerate","brake","left","right","boost","handbrake"]: Input.action_release(action)
+        for action in ["accelerate","brake","left","right","handbrake"]: Input.action_release(action)
 
 func on_action(action: String, index: int) -> void:
     match action:
@@ -198,6 +198,7 @@ func on_action(action: String, index: int) -> void:
             join_lan(hud.get_lan_address())
         "reset": recover_player()
         "vehicle_toggle": interact_world()
+        "interact": interact_world()
         "quit": get_tree().quit()
 
 func interact_world() -> void:
@@ -271,7 +272,7 @@ func start_race(index: int) -> void:
     var event: Dictionary=Catalog.EVENTS[index]
     route=event.route.duplicate(); next_gate=1; passed=0; race_time=0; countdown_time=3.2; finish_result={}
     var forward: Vector3=(route[1]-route[0]).normalized(); var right: Vector3=forward.cross(Vector3.UP)
-    player.respawn(route[0]+right*3,forward); player.nitro=1; player.enabled=false
+    player.respawn(route[0]+right*3,forward); player.enabled=false
     for i in range(3):
         var car=Vehicle.new(); add_child(car); car.configure(mini(2,index/2),0,Color.from_hsv(0.02+i*0.25,0.65,0.9))
         var stagger: Vector3=right*(-3 if i%2==0 else 3)-forward*(5+floori(i/2.0)*6)
@@ -340,7 +341,7 @@ func _physics_process(delta: float) -> void:
     recovering=maxf(0,recovering-delta)
     if in_vehicle:
         player.throttle=Input.get_action_strength("accelerate")-Input.get_action_strength("brake")
-        player.steering=Input.get_axis("left","right"); player.handbrake=Input.is_action_pressed("handbrake") or Input.is_action_pressed("slow"); player.boost=Input.is_action_pressed("boost")
+        player.steering=Input.get_axis("left","right"); player.handbrake=Input.is_action_pressed("handbrake") or Input.is_action_pressed("slow")
     else:
         player.throttle=0; player.steering=0; player.handbrake=false
     var focus_position: Vector3 = player.global_position if in_vehicle else on_foot.global_position
