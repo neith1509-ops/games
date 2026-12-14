@@ -715,7 +715,9 @@ func _process(delta: float) -> void:
     var distance: float = (4.15 + actor_speed * 0.009) if in_vehicle else 2.85
     var height: float = 2.15 if in_vehicle else 1.98
     var orbit_offset: Vector3 = Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)
-    var target: Vector3 = actor.position + orbit_offset
+    # Fixed shoulder offset keeps the on-foot camera in mandatory Shift Lock.
+    var shoulder_offset: Vector3 = Vector3(cos(camera_orbit_yaw), 0.0, -sin(camera_orbit_yaw)) * (0.34 if not in_vehicle else 0.0)
+    var target: Vector3 = actor.position + orbit_offset + shoulder_offset
     if camera_mode==1:
         target=actor.global_position+Vector3.UP*(1.28 if in_vehicle else 1.52)+actor.global_transform.basis.x*(-0.34 if in_vehicle else 0.0)+forward*(0.18 if in_vehicle else 0.08)
         var first_person_forward: Vector3 = forward.rotated(Vector3.UP,camera_orbit_yaw)
