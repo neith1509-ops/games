@@ -8,10 +8,13 @@ var landmarks: Array = []
 var expanded: bool = false
 
 func point(pos: Vector3) -> Vector2:
-    return Vector2(105,105)+Vector2(pos.x,pos.z)*0.34
+    var size: float = 340.0 if expanded else 210.0
+    var scale: float = 0.55 if expanded else 0.34
+    var origin := player.global_position if is_instance_valid(player) else Vector3.ZERO
+    return Vector2(size*0.5,size*0.5)+Vector2(pos.x-origin.x,pos.z-origin.z)*scale
 
 func _gui_input(event: InputEvent) -> void:
-    if event is InputEventMouseButton and event.pressed:
+    if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
         expanded = not expanded
         custom_minimum_size = Vector2(340,340) if expanded else Vector2(210,210)
         queue_redraw()
@@ -36,7 +39,7 @@ func _draw() -> void:
         draw_circle(point(route[next_gate%route.size()]),5,Color("fff4cc"))
     draw_rect(Rect2(point(Vector3(-160,0,27))-Vector2(3,3),Vector2(6,6)),Color("53e0c5"))
     for car in traffic:
-        if is_instance_valid(car): draw_circle(Vector2(size*0.5,size*0.5)+(Vector2(car.position.x,car.position.z)-Vector2(player.position.x,player.position.z))*scale,1.7,Color("8e9fa8"))
+        if is_instance_valid(car): draw_circle(point(car.position),1.7,Color("8e9fa8"))
     for driver in racers:
         if is_instance_valid(driver.car) and driver.finish_time<0: draw_circle(point(driver.car.position),3,Color("ff7277"))
     if is_instance_valid(player):

@@ -169,7 +169,14 @@ func on_action(action: String, index: int) -> void:
             hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0)
         "camera": camera_mode=(camera_mode+1)%3
         "single":
-            hud.show_home(career,active_event>=0)
+            hud.show_character_select(false)
+        "character":
+            selected_avatar = "m01" if index == 0 else "f01"
+            on_foot.set_avatar(selected_avatar)
+            hud.selected_avatar = selected_avatar
+            hud.show_character_select(hud.multiplayer_mode)
+        "first_person":
+            camera_mode = 1
         "multiplayer":
             hud.show_lan_menu()
         "host_lan":

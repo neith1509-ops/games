@@ -165,10 +165,9 @@ func build_interiors() -> void:
 
 func update_streaming(center: Vector3) -> void:
     stream_elapsed += get_process_delta_time()
-    var mobile_device: bool = OS.has_feature("mobile")
-    if stream_elapsed < (0.6 if mobile_device else 0.35):
+    if stream_elapsed < 0.35:
         return
     stream_elapsed = 0.0
     for block in modules:
         var distance: float = Vector2(block.global_position.x-center.x, block.global_position.z-center.z).length()
-        block.visible = distance < (165.0 if mobile_device else 235.0)
+        block.visible = distance < 235.0

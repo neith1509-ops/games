@@ -18,6 +18,9 @@ var touch: Control
 var menu_page: String = "home"
 var selected_avatar: String = "m01"
 var mobile: bool = OS.has_feature("mobile")
+var multiplayer_mode: bool = false
+var lan_address: LineEdit
+var lan_status: Label
 
 func _ready() -> void:
     process_mode=Node.PROCESS_MODE_ALWAYS
@@ -37,13 +40,12 @@ func _ready() -> void:
     var title := label(left,"L E R O Y  /  MERIDIAN",22); title.modulate=Color("d9c6a2")
     stats=label(left,"",17)
     race_label=label(left,"",18)
-    map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,140); map.custom_minimum_size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,140); map.custom_minimum_size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_STOP
     var controls := HBoxContainer.new(); dashboard.add_child(controls); controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls.offset_left=-330; controls.offset_top=22; controls.offset_right=-20; controls.offset_bottom=68
-    button(controls,"CAMERA","camera"); button(controls,"ENTER / EXIT","vehicle_toggle"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
+    button(controls,"CAMERA","camera"); button(controls,"1ST PERSON","first_person"); button(controls,"ENTER / EXIT","vehicle_toggle"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
     var lower := VBoxContainer.new(); dashboard.add_child(lower); lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); lower.offset_left=-260; lower.offset_top=-176 if not mobile else -370; lower.offset_right=-34; lower.offset_bottom=-36 if not mobile else -230; lower.custom_minimum_size=Vector2(226,140)
     speed_label=label(lower,"000",58)
-    label(lower,"KM/H     //     NITRO",14).modulate=Color("82aaa9")
-    nitro=ProgressBar.new(); lower.add_child(nitro); nitro.custom_minimum_size=Vector2(210,7); nitro.show_percentage=false
+    label(lower,"KM/H     //     SPEED",14).modulate=Color("82aaa9")
     hint=Label.new(); dashboard.add_child(hint); hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); hint.offset_left=-460; hint.offset_top=-45; hint.offset_right=460; hint.offset_bottom=-15; hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; hint.add_theme_font_size_override("font_size",14)
     countdown=Label.new(); dashboard.add_child(countdown); countdown.set_anchors_and_offsets_preset(Control.PRESET_CENTER); countdown.offset_left=-200; countdown.offset_top=-120; countdown.offset_right=200; countdown.offset_bottom=40; countdown.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; countdown.add_theme_font_size_override("font_size",70); countdown.modulate=Color("ffce90")
     touch=Touch.new(); root.add_child(touch); touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -76,6 +78,9 @@ func show_home(career, in_race: bool = false) -> void:
     menu_page="home"
     begin_menu("LEROY","THE CITY IS YOURS. DRIVE, EXPLORE, MAKE YOUR NAME.")
     label(menu_box,"$%s     /     %s STARS     /     %s" % [career.credits,career.stars(),Catalog.VEHICLES[career.selected].name],18)
+    var modes := HBoxContainer.new(); menu_box.add_child(modes)
+    button(modes,"SINGLEPLAYER","single")
+    button(modes,"MULTIPLAYER  /  WI-FI","multiplayer")
     label(menu_box,"CHARACTER SELECT  /  Choose who enters the city",18).modulate=Color("e5b66f")
     var character_row := HBoxContainer.new(); menu_box.add_child(character_row)
     button(character_row,"MALE  " + ("[SELECTED]" if selected_avatar.begins_with("m") else ""), "character",0)
@@ -91,6 +96,40 @@ func show_home(career, in_race: bool = false) -> void:
     label(menu_box,"WASD / ANALOG: MOVE   •   SHIFT: RUN   •   SPACE: JUMP\\nF: ENTER / EXIT VEHICLE   •   DRAG RIGHT SIDE: CAMERA   •   ESC: MENU",15)
     label(menu_box,"SAN ANDREAS-INSPIRED STATUS DISPLAY  /  SIMPLE TOUCH CONTROLS",14).modulate=Color("99b4bd")
     focus_first()
+
+func show_character_select(is_multiplayer: bool) -> void:
+    multiplayer_mode = is_multiplayer
+    menu_page = "select"
+    begin_menu("CHOOSE YOUR PROTAGONIST","LEROY  /  " + ("LOCAL WI-FI SESSION" if is_multiplayer else "SINGLEPLAYER"))
+    label(menu_box,"SELECT THE CHARACTER WHO WILL EXPLORE THE CITY.",16).modulate=Color("d5b5ed")
+    var row := HBoxContainer.new(); menu_box.add_child(row)
+    button(row,"MALE PROTAGONIST   /   [M]","character",0)
+    button(row,"FEMALE PROTAGONIST   /   [F]","character",1)
+    label(menu_box,"CURRENT: " + ("MALE" if selected_avatar.begins_with("m") else "FEMALE"),20).modulate=Color("f1c5e5")
+    if is_multiplayer:
+        button(menu_box,"WI-FI HOST / CREATE ROOM","host_lan")
+        button(menu_box,"JOIN ROOM BY IP","lan_menu")
+    button(menu_box,"ENTER CITY","resume")
+    button(menu_box,"BACK TO MODES","home")
+    focus_first()
+
+func show_lan_menu() -> void:
+    multiplayer_mode = true
+    menu_page = "lan"
+    begin_menu("MULTIPLAYER  /  WI-FI","HOST A SESSION OR ENTER THE HOST DEVICE IP. BOTH DEVICES MUST USE THE SAME WI-FI.")
+    button(menu_box,"CREATE WI-FI ROOM","host_lan")
+    label(menu_box,"HOST IP ADDRESS",15).modulate=Color("d5b5ed")
+    lan_address = LineEdit.new(); menu_box.add_child(lan_address); lan_address.placeholder_text="Example: 192.168.1.10"; lan_address.custom_minimum_size.y=46
+    button(menu_box,"JOIN WI-FI ROOM","join_lan")
+    lan_status = label(menu_box,"LAN STATUS: NOT CONNECTED",15)
+    button(menu_box,"BACK","home")
+    focus_first()
+
+func get_lan_address() -> String:
+    return lan_address.text if is_instance_valid(lan_address) else ""
+
+func show_lan_status(message: String) -> void:
+    if is_instance_valid(lan_status): lan_status.text = "LAN STATUS: " + message
 
 func show_career(career) -> void:
     menu_page="career"; begin_menu("CAREER / CITY SERIES","$%s  •  %s / 15 stars  •  Podium finishes unlock the next event." % [career.credits,career.stars()])

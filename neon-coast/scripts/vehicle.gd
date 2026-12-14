@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
     var current_grip: float = grip*(0.24 if handbrake else 1.0)*(1.0 if road else 0.6)
     var engine: float = throttle*acceleration
     if throttle*speed < -0.5: engine *= 2.3
-    boost_active = false)
+    boost_active = false
     speed = move_toward(speed,0,delta*(1.6+absf(speed)*0.027+(16.0 if handbrake else 0.0)))
     speed += engine*delta
     var cap: float = max_speed*(1.0 if road else 0.48)

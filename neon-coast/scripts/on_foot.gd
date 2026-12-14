@@ -52,7 +52,7 @@ func _physics_process(delta: float) -> void:
     # The camera orbit is world-aligned. Movement uses that same heading,
     # so turning the avatar never rotates the camera's movement frame.
     var main := get_parent()
-    var yaw: float = main.camera_orbit_yaw if main != null and "camera_orbit_yaw" in main else 0.0
+    var yaw: float = float(main.get("camera_orbit_yaw")) if main != null else 0.0
     var camera_forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
     var camera_right := Vector3(cos(yaw), 0.0, -sin(yaw))
     var forward_input := Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
