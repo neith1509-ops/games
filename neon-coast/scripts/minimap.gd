@@ -7,6 +7,10 @@ var next_gate: int = 1
 var landmarks: Array = []
 var expanded: bool = false
 
+func _ready() -> void:
+    clip_contents = true
+    mouse_filter = Control.MOUSE_FILTER_STOP
+
 func set_expanded(value: bool) -> void:
     expanded = value
     custom_minimum_size = Vector2(300,300) if expanded else Vector2(210,210)
@@ -28,13 +32,17 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
     var size: float = 300.0 if expanded else 210.0
-    var scale: float = 0.46 if expanded else 0.34
+    var scale: float = 0.30 if expanded else 0.34
     draw_style_box(background(),Rect2(Vector2.ZERO,Vector2(size,size)))
     draw_rect(Rect2(2,2,14,size-4),Color("256676"))
+    var origin: Vector3 = player.global_position if is_instance_valid(player) else Vector3.ZERO
+    var base_x: float = floorf(origin.x / 80.0) * 80.0
+    var base_z: float = floorf(origin.z / 80.0) * 80.0
     for i in range(-3,4):
-        var p: float = size*0.5+i*80*scale
-        draw_line(Vector2(p,8),Vector2(p,size-8),Color("50616a"),3)
-        draw_line(Vector2(8,p),Vector2(size-8,p),Color("50616a"),3)
+        var x_point: Vector2 = point(Vector3(base_x + i*80.0,0,origin.z))
+        var z_point: Vector2 = point(Vector3(origin.x,0,base_z + i*80.0))
+        draw_line(Vector2(x_point.x,8),Vector2(x_point.x,size-8),Color("50616a"),3)
+        draw_line(Vector2(8,z_point.y),Vector2(size-8,z_point.y),Color("50616a"),3)
     for place in landmarks:
         var pos: Vector3 = place.position
         var marker: Vector2 = point(pos)
