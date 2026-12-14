@@ -26,6 +26,7 @@ var world_environment: Environment
 var world_sky_material: ProceduralSkyMaterial
 var engine_audio: AudioStreamPlayer
 var world_audio: Node
+var ambient_audio_timer: float = 0.0
 var marker: Node3D
 var marker_ring: MeshInstance3D
 var active_event: int = -1
@@ -253,10 +254,14 @@ func on_action(action: String, index: int) -> void:
         "upgrade":
             if career.upgrade(): player.configure(career.selected,career.level(career.selected))
             hud.show_vehicles(career)
+        "settings":
+            get_tree().paused=true; hud.show_settings(career)
+        "hud":
+            hud.set_hud_visible(not hud.hud_visible); hud.show_settings(career)
         "sound":
-            career.sound=not career.sound; career.save_game(); apply_settings(); hud.show_home(career,active_event>=0)
+            career.sound=not career.sound; career.save_game(); apply_settings(); hud.show_settings(career)
         "touch":
-            hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0)
+            hud.mobile=not hud.mobile; hud.show_settings(career)
         "camera":
             if in_vehicle: camera_mode=1-camera_mode
         "map":
@@ -464,6 +469,27 @@ func set_vehicle_mode(value: bool) -> void:
     hud.set_vehicle_mode(value)
     camera_mode=0
 
+func _update_npc_ambient_audio(delta: float, listener_position: Vector3) -> void:
+    if not career.sound or not is_instance_valid(world_audio) or get_tree().paused:
+        return
+    ambient_audio_timer += delta
+    if ambient_audio_timer < 10.0:
+        return
+    ambient_audio_timer = 0.0
+    var candidates: Array = []
+    for resident in city.citizens:
+        if not is_instance_valid(resident) or not resident.active or resident.inside_home:
+            continue
+        if resident.global_position.distance_to(listener_position) > 32.0:
+            continue
+        if resident.routine_phase == "work" and (resident.occupation.to_lower().contains("cook") or resident.occupation.to_lower().contains("kitchen")):
+            candidates.append({"event":"cook", "position":resident.global_position})
+        elif resident.routine_phase == "home":
+            candidates.append({"event":"dish", "position":resident.global_position})
+    if not candidates.is_empty():
+        var chosen: Dictionary = candidates[randi() % candidates.size()]
+        world_audio.play_event_at(str(chosen.event), chosen.position)
+
 func apply_settings() -> void:
     var mobile_device: bool = OS.has_feature("mobile")
     sunlight.shadow_enabled=not mobile_device
@@ -654,3 +680,4 @@ func _process(delta: float) -> void:
         camera.look_at(keypad_focus_position, Vector3.UP)
         camera.fov = 38.0
     if marker.visible: marker_ring.rotate_y(delta*0.3)
+    _update_npc_ambient_audio(delta, actor.global_position)

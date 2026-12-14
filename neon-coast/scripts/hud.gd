@@ -26,6 +26,10 @@ var multiplayer_mode: bool = false
 var lan_address: LineEdit
 var lan_status: Label
 var camera_button: Button
+var controls_row: HBoxContainer
+var reset_button: Button
+var menu_button: Button
+var hud_visible: bool = true
 var version_label: Label
 var mobile: bool = OS.has_feature("mobile")
 var keypad_layer: Control
@@ -52,8 +56,8 @@ func _ready() -> void:
     stats=label(left,"",17)
     race_label=label(left,"",18)
     map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,180); map.custom_minimum_size=Vector2(210,210); map.size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_STOP
-    var controls := HBoxContainer.new(); dashboard.add_child(controls); controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls.offset_left=-330; controls.offset_top=22; controls.offset_right=-20; controls.offset_bottom=68; controls.grow_horizontal=Control.GROW_DIRECTION_BEGIN
-    camera_button = button(controls,"CAM","camera"); toggle_button = button(controls,"ENTER / EXIT  [F]","interact"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
+    controls_row = HBoxContainer.new(); dashboard.add_child(controls_row); controls_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls_row.offset_left=-330; controls_row.offset_top=22; controls_row.offset_right=-20; controls_row.offset_bottom=68; controls_row.grow_horizontal=Control.GROW_DIRECTION_BEGIN
+    camera_button = button(controls_row,"CAM","camera"); toggle_button = button(controls_row,"ENTER / EXIT  [F]","interact"); reset_button = button(controls_row,"RESET","reset"); menu_button = button(controls_row,"MENU","pause")
     vehicle_button = button(dashboard, "EXIT TRUCK", "interact")
     vehicle_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
     vehicle_button.offset_left = -210
@@ -221,8 +225,38 @@ func show_home(career, in_race: bool = false) -> void:
     multi.custom_minimum_size=Vector2(0,68)
     multi.add_theme_font_size_override("font_size",24)
     label(menu_box,"EXPLORE MERIDIAN",13).modulate=Color("d4b98d")
+    button(menu_box,"SETTINGS","settings")
     if is_instance_valid(version_label): version_label.show()
     focus_first()
+
+func show_settings(career) -> void:
+    menu_page = "settings"
+    begin_menu("SETTINGS", "CUSTOMIZE YOUR CITY EXPERIENCE")
+    button(menu_box, "SOUND: " + ("ON" if career.sound else "OFF"), "sound")
+    button(menu_box, "HUD: " + ("VISIBLE" if hud_visible else "HIDDEN"), "hud")
+    button(menu_box, "TOUCH CONTROLS: " + ("ON" if mobile else "OFF"), "touch")
+    label(menu_box, "When the HUD is hidden, the MENU button stays available so you can restore it.", 15)
+    button(menu_box, "BACK", "home")
+    focus_first()
+
+func set_hud_visible(value: bool) -> void:
+    hud_visible = value
+    if is_instance_valid(map): map.visible = value
+    if is_instance_valid(lower): lower.visible = value
+    if is_instance_valid(hint): hint.visible = value
+    if is_instance_valid(countdown): countdown.visible = value
+    if is_instance_valid(vehicle_button): vehicle_button.visible = value and vehicle_button.visible
+    if is_instance_valid(touch):
+        touch.visible = value
+        touch.active = value and mobile
+    if is_instance_valid(controls_row):
+        camera_button.visible = value and camera_button.visible
+        toggle_button.visible = value and toggle_button.visible
+        reset_button.visible = value
+        menu_button.visible = true
+    for node in dashboard.get_children():
+        if node != controls_row:
+            node.visible = value
 
 func show_career(career) -> void:
     menu_page="career"; begin_menu("CAREER / CITY SERIES","$%s  •  %s / 15 stars  •  Podium finishes unlock the next event." % [career.credits,career.stars()])
@@ -262,7 +296,7 @@ func focus_first() -> void:
 func hide_menu() -> void:
     # Keep the speedometer clear of the touch pedals, even after toggling touch.
     lower.offset_top=-176 if not mobile else -430; lower.offset_bottom=-36 if not mobile else -290
-    overlay.hide(); dashboard.show(); touch.active=mobile; touch.queue_redraw()
+    overlay.hide(); dashboard.show(); set_hud_visible(hud_visible); touch.queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
     if overlay.visible and event.is_action_pressed("pause"):
@@ -325,5 +359,7 @@ func show_lan_status(message: String) -> void:
         button(menu_box,"BACK TO CHARACTER SELECT","single")
 
 func set_vehicle_mode(value: bool) -> void:
-    if is_instance_valid(camera_button): camera_button.visible = value
+    if is_instance_valid(camera_button): camera_button.visible = value and hud_visible
+    if is_instance_valid(toggle_button): toggle_button.visible = not value and hud_visible
     if is_instance_valid(touch): touch.set_vehicle_mode(value)
+    if is_instance_valid(touch): touch.visible = hud_visible
