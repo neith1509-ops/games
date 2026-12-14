@@ -10,7 +10,7 @@ const EngineAudio = preload("res://scripts/engine_audio.gd")
 var career = Career.new()
 var city: Node3D
 var player: CharacterBody3D
-var on_foot: CharacterBody3D
+var on_foot
 var in_vehicle: bool = true
 var traffic: Array = []
 var traffic_ai: Array = []
@@ -129,7 +129,30 @@ func on_action(action: String, index: int) -> void:
             hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0)
         "camera": camera_mode=(camera_mode+1)%3
         "reset": recover_player()
+        "vehicle_toggle": toggle_vehicle_mode()
         "quit": get_tree().quit()
+
+func toggle_vehicle_mode() -> void:
+    if active_event >= 0 or not is_instance_valid(on_foot): return
+    if in_vehicle:
+        on_foot.global_position=player.global_position+player.global_transform.basis.x*2.4
+        on_foot.rotation.y=player.rotation.y
+        on_foot.visible=true; on_foot.enabled=true
+        player.enabled=false; player.visible=false
+        in_vehicle=false
+    else:
+        if on_foot.global_position.distance_to(player.global_position)>5.5: return
+        player.visible=true; player.enabled=true
+        player.velocity=Vector3.ZERO; player.speed=0; player.throttle=0; player.steering=0
+        on_foot.enabled=false; on_foot.visible=false
+        in_vehicle=true
+    hud.map.player=player if in_vehicle else on_foot
+
+func set_vehicle_mode(value: bool) -> void:
+    in_vehicle=value
+    player.visible=value; player.enabled=value
+    on_foot.visible=not value; on_foot.enabled=not value and active_event<0
+    hud.map.player=player if value else on_foot
 
 func apply_settings() -> void:
     sunlight.shadow_enabled=not career.low_quality
@@ -144,7 +167,7 @@ func clear_race() -> void:
 
 func start_race(index: int) -> void:
     if not career.unlocked(index): return
-    clear_race(); active_event=index
+    clear_race(); set_vehicle_mode(true); active_event=index
     var event: Dictionary=Catalog.EVENTS[index]
     route=event.route.duplicate(); next_gate=1; passed=0; race_time=0; countdown_time=3.2; finish_result={}
     var forward: Vector3=(route[1]-route[0]).normalized(); var right: Vector3=forward.cross(Vector3.UP)
@@ -215,8 +238,11 @@ func recover_player() -> void:
 func _physics_process(delta: float) -> void:
     if not is_instance_valid(hud): return
     recovering=maxf(0,recovering-delta)
-    player.throttle=Input.get_action_strength("accelerate")-Input.get_action_strength("brake")
-    player.steering=Input.get_axis("left","right"); player.handbrake=Input.is_action_pressed("handbrake"); player.boost=Input.is_action_pressed("boost")
+    if in_vehicle:
+        player.throttle=Input.get_action_strength("accelerate")-Input.get_action_strength("brake")
+        player.steering=Input.get_axis("left","right"); player.handbrake=Input.is_action_pressed("handbrake"); player.boost=Input.is_action_pressed("boost")
+    else:
+        player.throttle=0; player.steering=0; player.handbrake=false; player.boost=false
     for driver in traffic_ai: driver.step(delta)
     if active_event>=0:
         if countdown_time>0:
@@ -247,9 +273,11 @@ func update_hud() -> void:
 
 func _process(delta: float) -> void:
     if not is_instance_valid(player) or not is_instance_valid(camera): return
-    var forward: Vector3=-player.global_transform.basis.z
-    var look: Vector3=player.position+Vector3.UP*1.3+forward*6
-    var target: Vector3=player.position-forward*(9+absf(player.speed)*0.045)+Vector3.UP*4
+    var actor: Node3D=player if in_vehicle else on_foot
+    var forward: Vector3=-actor.global_transform.basis.z
+    var actor_speed: float=absf(player.speed) if in_vehicle else 0.0
+    var look: Vector3=actor.position+Vector3.UP*(1.3 if in_vehicle else 1.35)+forward*6
+    var target: Vector3=actor.position-forward*(9+actor_speed*0.045)+Vector3.UP*(4 if in_vehicle else 3.2)
     if camera_mode==1:
         target=actor.position+Vector3.UP*(1.62 if in_vehicle else 1.55)+forward*0.55; look=target+forward*40
     elif camera_mode==2:
