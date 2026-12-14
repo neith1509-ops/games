@@ -3,6 +3,7 @@ extends Control
 var fingers: Dictionary = {}
 var zones: Dictionary = {}
 var active: bool = false
+var vehicle_mode: bool = true
 var joystick_id: int = -1
 var joystick_center: Vector2 = Vector2.ZERO
 var joystick_value: Vector2 = Vector2.ZERO
@@ -11,17 +12,27 @@ var joystick_radius: float = 68.0
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+func set_vehicle_mode(value: bool) -> void:
+    vehicle_mode = value
+    clear()
+    queue_redraw()
+
 func layout() -> void:
     var v: Vector2 = get_viewport_rect().size
     joystick_center = Vector2(104, v.y - 105)
-    zones = {
-        "brake": Rect2(v.x-214, v.y-116, 82, 78),
-        "accelerate": Rect2(v.x-122, v.y-150, 100, 112),
-        "handbrake": Rect2(v.x-214, v.y-206, 82, 76),
-        "jump": Rect2(v.x-310, v.y-112, 78, 72),
-        "run": Rect2(v.x-310, v.y-194, 78, 72),
-        "interact": Rect2(v.x-310, v.y-276, 78, 72)
-    }
+    if vehicle_mode:
+        zones = {
+            "brake": Rect2(v.x-214, v.y-112, 82, 78),
+            "accelerate": Rect2(v.x-122, v.y-150, 100, 112),
+            "handbrake": Rect2(v.x-214, v.y-202, 82, 76),
+            "interact": Rect2(v.x-310, v.y-112, 78, 72)
+        }
+    else:
+        zones = {
+            "jump": Rect2(v.x-214, v.y-112, 82, 78),
+            "run": Rect2(v.x-122, v.y-150, 100, 112),
+            "interact": Rect2(v.x-214, v.y-202, 82, 76)
+        }
 
 func _input(event: InputEvent) -> void:
     if not active:
@@ -88,15 +99,15 @@ func _draw() -> void:
     draw_circle(joystick_center + joystick_value * joystick_radius, 27, Color(0.72,0.76,0.68,0.68))
     var labels: Dictionary = {
         "brake":"BRAKE", "accelerate":"GAS", "handbrake":"DRIFT",
-        "jump":"JUMP", "run":"RUN", "interact":"ENTER"
+        "jump":"JUMP", "run":"RUN", "interact":"EXIT" if vehicle_mode else "USE"
     }
     for action in zones:
         var rect: Rect2 = zones[action]
         var style := StyleBoxFlat.new()
-        style.set_corner_radius_all(22)
-        style.set_border_width_all(1)
-        style.bg_color = Color(0.55,0.32,0.15,0.92) if action in fingers.values() else Color(0.025,0.035,0.045,0.68)
-        style.border_color = Color(0.82,0.68,0.46,0.82)
+        style.set_corner_radius_all(28)
+        style.set_border_width_all(2)
+        style.bg_color = Color(0.18,0.32,0.22,0.94) if action in fingers.values() else Color(0.025,0.045,0.035,0.78)
+        style.border_color = Color(0.72,0.82,0.68,0.82)
         draw_style_box(style, rect)
         var text: String = labels[action]
         var font := ThemeDB.fallback_font

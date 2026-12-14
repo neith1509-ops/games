@@ -20,18 +20,19 @@ var mobile: bool = OS.has_feature("mobile")
 var multiplayer_mode: bool = false
 var lan_address: LineEdit
 var lan_status: Label
+var camera_button: Button
 
 func _ready() -> void:
     process_mode=Node.PROCESS_MODE_ALWAYS
     root=Control.new(); add_child(root); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); root.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var theme := Theme.new(); theme.default_font_size=17
-    theme.set_color("font_color","Label",Color("e7eeeb"))
+    theme.set_color("font_color","Label",Color("f1f0e8"))
     theme.set_color("font_color","Button",Color("e7eeeb"))
     for type in ["normal","hover","pressed","focus","disabled"]:
-        var style := StyleBoxFlat.new(); style.set_corner_radius_all(8); style.content_margin_left=18; style.content_margin_right=18; style.content_margin_top=10; style.content_margin_bottom=10
-        style.bg_color=Color("46534c") if type in ["hover","focus","pressed"] else Color("202a2a")
-        if type=="disabled": style.bg_color=Color("18242c")
-        style.border_color=Color("d0b88b") if type=="focus" else Color("53605b"); style.set_border_width_all(1)
+        var style := StyleBoxFlat.new(); style.set_corner_radius_all(18); style.content_margin_left=16; style.content_margin_right=16; style.content_margin_top=9; style.content_margin_bottom=9
+        style.bg_color=Color("496b4a") if type in ["hover","focus","pressed"] else Color(0.035,0.055,0.05,0.88)
+        if type=="disabled": style.bg_color=Color("18241f")
+        style.border_color=Color("d5d1b8") if type=="focus" else Color("72816d"); style.set_border_width_all(1)
         theme.set_stylebox(type,"Button",style)
     root.theme=theme
     dashboard=Control.new(); root.add_child(dashboard); dashboard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); dashboard.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -40,8 +41,8 @@ func _ready() -> void:
     stats=label(left,"",17)
     race_label=label(left,"",18)
     map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,140); map.custom_minimum_size=Vector2(210,210); map.size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_STOP
-    var controls := HBoxContainer.new(); dashboard.add_child(controls); controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls.offset_left=-620; controls.offset_top=22; controls.offset_right=-20; controls.offset_bottom=68
-    button(controls,"CAMERA","camera"); button(controls,"1ST PERSON","first_person"); button(controls,"ENTER / EXIT","vehicle_toggle"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
+    var controls := HBoxContainer.new(); dashboard.add_child(controls); controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls.offset_left=-520; controls.offset_top=18; controls.offset_right=-16; controls.offset_bottom=66
+    camera_button = button(controls,"CAM","camera"); button(controls,"ENTER / EXIT","vehicle_toggle"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
     var lower := VBoxContainer.new(); dashboard.add_child(lower); lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); lower.offset_left=-260; lower.offset_top=-176 if not mobile else -370; lower.offset_right=-34; lower.offset_bottom=-36 if not mobile else -230; lower.custom_minimum_size=Vector2(226,140)
     speed_label=label(lower,"000",58)
     label(lower,"KM/H     //     SPEED",14).modulate=Color("82aaa9")
@@ -69,6 +70,10 @@ func button(parent: Node, text: String, action: String, index: int = -1, disable
     var node := Button.new(); parent.add_child(node); node.text=text; node.disabled=disabled; node.custom_minimum_size.y=44
     node.pressed.connect(func(): action_requested.emit(action,index))
     return node
+
+func set_vehicle_mode(value: bool) -> void:
+    if is_instance_valid(camera_button): camera_button.visible = value
+    if is_instance_valid(touch): touch.set_vehicle_mode(value)
 
 func begin_menu(title: String, subtitle: String) -> void:
     overlay.show(); dashboard.hide(); touch.active=false; touch.clear(); touch.queue_redraw()
