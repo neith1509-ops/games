@@ -2,6 +2,10 @@
 
 ## 1.2.0 development build
 
+- Locked on-foot facing to the camera heading, added mobile auto-run without stick input, preserved crouched locomotion, restored the standing capsule before jumping, and redirected airborne movement from punch aiming.
+- Added dedicated trunk collision to city trees while keeping foliage non-physical.
+- Configured character FBX imports to discard embedded texture payloads because the character system applies the separately maintained external skin and outfit textures.
+
 - Added an on-foot courier with a rigged CC0 model, baked idle/walk/run clips,
   sprinting, jumping and a crouch pose.
 - Added stopped-truck exit, cab-door re-entry, a third-person camera,
