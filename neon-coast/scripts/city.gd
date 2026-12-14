@@ -62,6 +62,14 @@ func build() -> void:
                 park(block)
             elif ix==-1 and iz==-1:
                 market(block)
+            elif ix==0 and iz==-1:
+                business_site(block,"MERIDIAN EXECUTIVE","executive")
+            elif ix==1 and iz==-1:
+                business_site(block,"HAMBURGUERIA","burger")
+            elif ix==-2 and iz==1:
+                business_site(block,"SORVETERIA","icecream")
+            elif ix==2 and iz==1:
+                business_site(block,"FARMACIA","pharmacy")
             elif district==2:
                 Models.building(block,Vector3(0,0.3,3),Vector3(40,9,35),Color("9c9180"),2)
                 for c in range(4):
@@ -100,6 +108,62 @@ func build() -> void:
     Models.batch_static(self)
     build_interiors()
     build_citizens()
+
+func business_site(block: Node3D, title: String, style: String) -> void:
+    var executive: bool = style == "executive"
+    var height: float = 18.0 if executive else 7.2
+    var width: float = 22.0 if executive else 19.0
+    var depth: float = 18.0 if executive else 16.0
+    var wall_color: Color = Color("7d8588") if executive else (Color("c58a54") if style == "burger" else (Color("9bc8d0") if style == "icecream" else Color("d9e0d8")))
+    var wall := Models.pbr("facade_plaster",2.0,wall_color)
+    var trim := Models.material(Color("29343a"),0.35)
+    var glass := Models.material(Color("75a9b5"),0.12)
+    Models.solid(block,Vector3(0,0.18,0),Vector3(width+2,0.3,depth+2),Models.pbr("sidewalk",2.0),true)
+    Models.solid(block,Vector3(-width/2+0.35,height/2,0),Vector3(0.7,height,depth),wall,true)
+    Models.solid(block,Vector3(width/2-0.35,height/2,0),Vector3(0.7,height,depth),wall,true)
+    Models.solid(block,Vector3(0,height/2,depth/2-0.35),Vector3(width,height,0.7),wall,true)
+    Models.solid(block,Vector3(-width*0.29,height/2,-depth/2+0.35),Vector3(width*0.42,height,0.7),wall,true)
+    Models.solid(block,Vector3(width*0.29,height/2,-depth/2+0.35),Vector3(width*0.42,height,0.7),wall,true)
+    Models.solid(block,Vector3(0,height-0.65,-depth/2+0.35),Vector3(width*0.16,1.3,0.7),wall,true)
+    Models.solid(block,Vector3(0,height+0.18,0),Vector3(width+1,0.36,depth+1),Models.pbr("roof",2.0,Color("343a40")),true)
+    for x in [-width*0.29,width*0.29]:
+        Models.solid(block,Vector3(x,2.7,-depth/2-0.04),Vector3(width*0.36,2.7,0.08),glass)
+        Models.solid(block,Vector3(x,4.08,-depth/2-0.09),Vector3(width*0.36,0.12,0.12),trim)
+    Models.solid(block,Vector3(0,2.1,-depth/2-0.1),Vector3(3.2,4.2,0.16),trim)
+    Models.solid(block,Vector3(0,2.0,-depth/2-0.2),Vector3(2.65,3.8,0.06),glass)
+    var counter_color: Color = Color("5b4030") if style == "burger" else (Color("d5d2c8") if style == "pharmacy" else Color("76513e"))
+    Models.solid(block,Vector3(0,0.72,-1.0),Vector3(7.0,1.1,1.1),Models.material(counter_color),true)
+    if executive:
+        for floor in range(1,4):
+            for x in [-6.5,0.0,6.5]:
+                Models.solid(block,Vector3(x,2.8+floor*3.7,-depth/2-0.06),Vector3(3.7,1.8,0.08),glass)
+        Models.solid(block,Vector3(0,1.2,-depth/2-0.2),Vector3(14.0,0.3,0.35),trim)
+    else:
+        var awning_color: Color = Color("b7462e") if style == "burger" else (Color("e4a7c7") if style == "icecream" else Color("2b8b72"))
+        Models.solid(block,Vector3(0,5.1,-depth/2-1.0),Vector3(width-1,0.45,2.0),Models.material(awning_color))
+        for x in range(-8,9,2):
+            Models.solid(block,Vector3(float(x),5.12,-depth/2-1.0),Vector3(0.12,0.48,2.02),Models.material(Color("f2e7d5")))
+    var sign := Label3D.new()
+    block.add_child(sign)
+    sign.position=Vector3(0,height+1.15,-depth/2-0.6)
+    sign.text=title
+    sign.font_size=72 if executive else 62
+    sign.pixel_size=0.018
+    sign.modulate=Color("f5d9a2") if executive else Color("fff0d0")
+    sign.outline_size=12
+    sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+    sign.visibility_range_end=220
+    if executive:
+        var club_hint := Label3D.new()
+        block.add_child(club_hint)
+        club_hint.position=Vector3(0,3.1,-depth/2-0.75)
+        club_hint.text="PRIVATE CLUB ACCESS  •  80m SOUTH"
+        club_hint.font_size=27
+        club_hint.pixel_size=0.012
+        club_hint.modulate=Color("e8c77f")
+        club_hint.outline_size=8
+        club_hint.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+        club_hint.visibility_range_end=180
 
 func market(block: Node3D) -> void:
     var wall := Models.pbr("facade_plaster",2.0,Color("d7c5a7"))
@@ -170,22 +234,22 @@ static func on_road(pos: Vector3) -> bool:
 
 func build_interiors() -> void:
     var home_entries: Array[Dictionary] = [
-        {"name":"Maya","district":"OLD QUARTER","position":Vector3(-52.0,0.0,-52.0),"locked":false},
-        {"name":"Daniel","district":"OLD QUARTER","position":Vector3(-28.0,0.0,-50.0),"locked":true},
-        {"name":"Lia","district":"SUNSET BEACH","position":Vector3(-55.0,0.0,30.0),"locked":false},
-        {"name":"Ravi","district":"SUNSET BEACH","position":Vector3(-28.0,0.0,30.0),"locked":true},
-        {"name":"Noah","district":"DOWNTOWN","position":Vector3(75.0,0.0,-48.0),"locked":false},
-        {"name":"Asha","district":"DOWNTOWN","position":Vector3(110.0,0.0,35.0),"locked":true},
-        {"name":"Imran","district":"PORT MERIDIAN","position":Vector3(125.0,0.0,105.0),"locked":false},
-        {"name":"Sara","district":"PORT MERIDIAN","position":Vector3(175.0,0.0,55.0),"locked":true},
-        {"name":"Elena","district":"OLD QUARTER","position":Vector3(-52.0,0.0,12.0),"locked":false},
-        {"name":"Mateo","district":"OLD QUARTER","position":Vector3(-18.0,0.0,12.0),"locked":true},
-        {"name":"Priya","district":"SUNSET BEACH","position":Vector3(-220.0,0.0,-52.0),"locked":false},
-        {"name":"Lucas","district":"SUNSET BEACH","position":Vector3(-180.0,0.0,35.0),"locked":true},
-        {"name":"Amara","district":"DOWNTOWN","position":Vector3(28.0,0.0,-55.0),"locked":false},
-        {"name":"Ethan","district":"DOWNTOWN","position":Vector3(105.0,0.0,-55.0),"locked":true},
-        {"name":"Nora","district":"PORT MERIDIAN","position":Vector3(205.0,0.0,105.0),"locked":false},
-        {"name":"Andre","district":"PORT MERIDIAN","position":Vector3(150.0,0.0,175.0),"locked":true}
+        {"name":"Maya","occupation":"Shop assistant","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-52),"district":"OLD QUARTER","position":Vector3(-52.0,0.0,-52.0),"locked":false},
+        {"name":"Daniel","occupation":"Cashier","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-52),"district":"OLD QUARTER","position":Vector3(-28.0,0.0,-50.0),"locked":true},
+        {"name":"Lia","occupation":"Ice cream server","workplace_name":"ICECREAM","workplace":Vector3(-120,0.2,108),"district":"SUNSET BEACH","position":Vector3(-55.0,0.0,30.0),"locked":false},
+        {"name":"Ravi","occupation":"Kitchen worker","workplace_name":"BURGER","workplace":Vector3(120,0.2,-52),"district":"SUNSET BEACH","position":Vector3(-28.0,0.0,30.0),"locked":true},
+        {"name":"Noah","occupation":"Executive assistant","workplace_name":"EXECUTIVE","workplace":Vector3(40,0.2,-52),"district":"DOWNTOWN","position":Vector3(75.0,0.0,-48.0),"locked":false},
+        {"name":"Asha","occupation":"Pharmacy assistant","workplace_name":"PHARMACY","workplace":Vector3(200,0.2,108),"district":"DOWNTOWN","position":Vector3(110.0,0.0,35.0),"locked":true},
+        {"name":"Imran","occupation":"Market stock clerk","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-52),"district":"PORT MERIDIAN","position":Vector3(125.0,0.0,105.0),"locked":false},
+        {"name":"Sara","occupation":"Pharmacy technician","workplace_name":"PHARMACY","workplace":Vector3(200,0.2,108),"district":"PORT MERIDIAN","position":Vector3(175.0,0.0,55.0),"locked":true},
+        {"name":"Elena","occupation":"Market cashier","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-52),"district":"OLD QUARTER","position":Vector3(-52.0,0.0,12.0),"locked":false},
+        {"name":"Mateo","occupation":"Restaurant cook","workplace_name":"BURGER","workplace":Vector3(120,0.2,-52),"district":"OLD QUARTER","position":Vector3(-18.0,0.0,12.0),"locked":true},
+        {"name":"Priya","occupation":"Ice cream server","workplace_name":"ICECREAM","workplace":Vector3(-120,0.2,108),"district":"SUNSET BEACH","position":Vector3(-220.0,0.0,-52.0),"locked":false},
+        {"name":"Lucas","occupation":"Restaurant server","workplace_name":"BURGER","workplace":Vector3(120,0.2,-52),"district":"SUNSET BEACH","position":Vector3(-180.0,0.0,35.0),"locked":true},
+        {"name":"Amara","occupation":"Office administrator","workplace_name":"EXECUTIVE","workplace":Vector3(40,0.2,-52),"district":"DOWNTOWN","position":Vector3(28.0,0.0,-55.0),"locked":false},
+        {"name":"Ethan","occupation":"Burger cook","workplace_name":"BURGER","workplace":Vector3(120,0.2,-52),"district":"DOWNTOWN","position":Vector3(105.0,0.0,-55.0),"locked":true},
+        {"name":"Nora","occupation":"Pharmacy clerk","workplace_name":"PHARMACY","workplace":Vector3(200,0.2,108),"district":"PORT MERIDIAN","position":Vector3(205.0,0.0,105.0),"locked":false},
+        {"name":"Andre","occupation":"Office security","workplace_name":"EXECUTIVE","workplace":Vector3(40,0.2,-52),"district":"PORT MERIDIAN","position":Vector3(150.0,0.0,175.0),"locked":true}
     ]
     for home_data in home_entries:
         var entry: Vector3 = home_data.position
@@ -303,6 +367,8 @@ func build_citizens() -> void:
             citizen.home_position = data.route[0]
             citizen.home_entry_position = data.route[0]
         citizen.occupation = str(data.get("occupation", "Shop worker" if data.district == "OLD QUARTER" else ("Dock worker" if data.district == "PORT MERIDIAN" else ("Service worker" if data.district == "DOWNTOWN" else "Local resident"))))
+        citizen.workplace_position = data.get("workplace", Vector3.ZERO)
+        citizen.workplace_name = str(data.get("workplace_name", ""))
         var resident_index: int = citizens.size()
         citizen.sleep_start_hour = 21 if resident_index % 3 == 0 else (23 if resident_index % 3 == 1 else 22)
         citizen.wake_hour = 5 if resident_index % 3 == 0 else (7 if resident_index % 3 == 1 else 6)
