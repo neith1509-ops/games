@@ -75,7 +75,7 @@ func _ready() -> void:
     on_foot=OnFoot.new(); add_child(on_foot); on_foot.set_avatar(selected_avatar)
     active_interior=city.interior_rooms[0]; active_interior.visible=true
     outside_position=active_interior.get_meta("entrance_position")+Vector3(0,0,2.0)
-    on_foot.global_position=active_interior.global_position+Vector3(0,0,3.7); on_foot.visible=true; on_foot.enabled=true
+    on_foot.global_position=active_interior.global_position+Vector3(1.55,0,0.2); on_foot.visible=true; on_foot.enabled=true
     in_vehicle=false
     camera=Camera3D.new(); add_child(camera); camera.current=true; camera.fov=68; camera.far=700
     build_cockpit_hands()
@@ -159,7 +159,7 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event.is_action_pressed("interact"): interact_world()
     elif event is InputEventScreenDrag and hud.mobile and event.position.x > get_viewport().get_visible_rect().size.x * 0.55 and event.position.y < get_viewport().get_visible_rect().size.y * 0.68:
         camera_orbit_yaw = wrapf(camera_orbit_yaw - event.relative.x * 0.006, -PI, PI)
-        camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.003, -0.12, 0.42)
+        camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.003, -0.20, 0.34)
     elif event.is_action_pressed("career"):
         get_tree().paused=true; hud.show_career(career)
 
@@ -240,7 +240,7 @@ func interact_world() -> void:
             outside_position = entrance + Vector3(0,0,2.0)
             active_interior = room
             room.visible = true
-            on_foot.global_position = room.global_position + Vector3(0,0,3.7)
+            on_foot.global_position = room.global_position + Vector3(1.55,0,0.2)
             if is_instance_valid(world_audio): world_audio.play_event("door")
             return
     toggle_vehicle_mode()
@@ -424,9 +424,9 @@ func _process(delta: float) -> void:
     var actor: Node3D=player if in_vehicle else on_foot
     var forward: Vector3=-actor.global_transform.basis.z
     var actor_speed: float=absf(player.speed) if in_vehicle else 0.0
-    var look: Vector3=actor.global_position+Vector3.UP*(1.42 if in_vehicle else 1.38)
-    var distance: float = (3.65 + actor_speed * 0.008) if in_vehicle else 1.58
-    var height: float = 1.95 if in_vehicle else 2.02
+    var look: Vector3=actor.global_position+Vector3.UP*(1.48 if in_vehicle else 1.42)
+    var distance: float = (5.1 + actor_speed * 0.012) if in_vehicle else 3.75
+    var height: float = 2.55 if in_vehicle else 2.42
     var orbit_offset: Vector3 = Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)
     var target: Vector3 = actor.position + orbit_offset
     if camera_mode==1:
