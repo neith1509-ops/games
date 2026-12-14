@@ -85,9 +85,10 @@ func _ready() -> void:
     player.configure(career.selected,career.level(career.selected)); player.respawn(Vector3(-120,0,63),Vector3.FORWARD)
     player.visible=false; player.enabled=false
     on_foot=OnFoot.new(); add_child(on_foot); on_foot.set_avatar(selected_avatar)
-    active_interior=city.interior_rooms[0]; active_interior.visible=true
-    outside_position=active_interior.get_meta("entrance_position")+Vector3(0,0,2.0)
-    on_foot.global_position=active_interior.global_position+Vector3(1.55,0,0.2); on_foot.visible=true; on_foot.enabled=true
+    # Start outside at the player's home/garage, never inside a resident's private interior.
+    active_interior=null
+    outside_position=Vector3(-124.0,0.2,63.0)
+    on_foot.global_position=outside_position; on_foot.visible=true; on_foot.enabled=true
     in_vehicle=false
     camera=Camera3D.new(); add_child(camera); camera.current=true; camera.fov=68; camera.far=700
     build_cockpit_hands()
