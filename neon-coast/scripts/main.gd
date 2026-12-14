@@ -238,6 +238,7 @@ func toggle_vehicle_mode() -> void:
         in_vehicle=true
     hud.map.player=player if in_vehicle else on_foot
     hud.set_vehicle_mode(in_vehicle)
+    camera_mode=0
 
 func set_vehicle_mode(value: bool) -> void:
     in_vehicle=value

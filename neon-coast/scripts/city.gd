@@ -162,6 +162,17 @@ func build_interiors() -> void:
         room.set_meta("interior_room", true)
         room.set_meta("entrance_position", entry)
         interior_rooms.append(room)
+        # Visible front door and frame at each house entrance. The on-screen USE action opens it.
+        var frame_mat := Models.material(Color("3c3028"), 0.1)
+        var door_mat := Models.material(Color("76503a"), 0.05)
+        Models.solid(self, entry + Vector3(-0.72,1.15,0), Vector3(0.14,2.3,0.28), frame_mat)
+        Models.solid(self, entry + Vector3(0.72,1.15,0), Vector3(0.14,2.3,0.28), frame_mat)
+        Models.solid(self, entry + Vector3(0,2.28,0), Vector3(1.55,0.14,0.28), frame_mat)
+        Models.solid(self, entry + Vector3(0,1.12,-0.02), Vector3(1.25,2.12,0.12), door_mat)
+        var door_sign := Label3D.new(); add_child(door_sign)
+        door_sign.position = entry + Vector3(0,2.75,0)
+        door_sign.text = "HOME  /  USE"; door_sign.font_size = 38; door_sign.pixel_size = 0.012
+        door_sign.modulate = Color("f1d5a8"); door_sign.outline_size = 7
         var floor_mat := Models.pbr("bark", 2.5, Color("a7835f"))
         var wall_mat := Models.pbr("facade_plaster", 3.0, Color("d6c8b2"))
         var dark := Models.material(Color("343638"), 0.15)
@@ -172,6 +183,9 @@ func build_interiors() -> void:
         Models.solid(room, Vector3(-2.9,1.55,6), Vector3(4.2,3.1,0.2), wall_mat, true)
         Models.solid(room, Vector3(3.9,1.55,6), Vector3(2.2,3.1,0.2), wall_mat, true)
         Models.solid(room, Vector3(0,3.15,0), Vector3(10,0.2,12), wall_mat)
+        # Internal partition creates a separate bedroom with a walk-through opening.
+        Models.solid(room, Vector3(0,1.55,-4.15), Vector3(0.16,3.1,3.7), wall_mat, true)
+        Models.solid(room, Vector3(0,1.55,0.65), Vector3(0.16,3.1,2.3), wall_mat, true)
         Models.solid(room, Vector3(-2.7,0.55,-2.2), Vector3(3.6,0.7,1.1), Models.material(Color("52645d")))
         Models.solid(room, Vector3(-2.7,0.95,-2.65), Vector3(3.6,0.35,0.25), Models.material(Color("52645d")))
         Models.solid(room, Vector3(0.4,0.42,-0.2), Vector3(1.8,0.18,1.0), floor_mat)
