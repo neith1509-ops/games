@@ -27,7 +27,7 @@ env:
 
 jobs:
   build:
-    name: Test and export both platforms
+    name: Import and export both platforms
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -52,7 +52,7 @@ jobs:
           mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
           cp /tmp/export-templates/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
           godot --version
-      - name: Verify scripts, physics, AI, and career progression
+      - name: Import project and check script errors
         run: python neon-coast/tools/verify.py
       - name: Configure Android SDK and sideload signing
         shell: bash
