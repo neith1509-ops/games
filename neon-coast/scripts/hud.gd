@@ -117,7 +117,7 @@ func show_keypad(target: String) -> void:
     panel.add_child(column)
     column.add_theme_constant_override("separation", 10)
     var heading := Label.new()
-    heading.text = "VELVET TIDE  /  " + ("VIP ACCESS" if target == "vip" else "HIDDEN ENTRANCE")
+    heading.text = "VELVET TIDE  /  " + ("VIP ACCESS" if target == "vip" else ("PRIVATE LOUNGE" if target.begins_with("vip_room_") else "HIDDEN ENTRANCE"))
     heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     heading.add_theme_font_size_override("font_size", 18)
     column.add_child(heading)
