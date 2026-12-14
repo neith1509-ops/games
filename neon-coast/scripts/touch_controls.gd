@@ -9,6 +9,7 @@ var joystick_id: int = -1
 var joystick_center: Vector2 = Vector2.ZERO
 var joystick_value: Vector2 = Vector2.ZERO
 var joystick_radius: float = 58.0
+var sprint_toggle: bool = false
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -30,7 +31,7 @@ func layout() -> void:
     else:
         zones = {
             "jump": Rect2(v.x-202, v.y-104, 76, 72),
-            "run": Rect2(v.x-112, v.y-142, 92, 108),
+            "run": Rect2(28, v.y-232, 108, 54),
             "interact": Rect2(v.x-202, v.y-190, 76, 72)
         }
 
@@ -40,19 +41,27 @@ func _input(event: InputEvent) -> void:
     layout()
     if event is InputEventScreenTouch:
         if event.pressed:
-            if joystick_id == -1 and event.position.x < get_viewport_rect().size.x * 0.48 and event.position.y > get_viewport_rect().size.y * 0.34:
+            var touched_button := false
+            for action in zones:
+                if zones[action].has_point(event.position):
+                    touched_button = true
+                    if action == "run":
+                        sprint_toggle = not sprint_toggle
+                        if sprint_toggle:
+                            Input.action_press("run")
+                        else:
+                            Input.action_release("run")
+                    else:
+                        fingers[event.index] = action
+                        Input.action_press(action)
+                        if action == "interact": action_tapped.emit(action)
+                    get_viewport().set_input_as_handled()
+                    break
+            if not touched_button and joystick_id == -1 and event.position.x < get_viewport_rect().size.x * 0.48 and event.position.y > get_viewport_rect().size.y * 0.34:
                 joystick_id = event.index
                 joystick_center = event.position
                 _update_joystick(event.position)
                 get_viewport().set_input_as_handled()
-            else:
-                for action in zones:
-                    if zones[action].has_point(event.position):
-                        fingers[event.index] = action
-                        Input.action_press(action)
-                        if action == "interact": action_tapped.emit(action)
-                        get_viewport().set_input_as_handled()
-                        break
         else:
             if event.index == joystick_id:
                 joystick_id = -1
@@ -92,6 +101,8 @@ func clear() -> void:
     fingers.clear()
     joystick_id = -1
     joystick_value = Vector2.ZERO
+    sprint_toggle = false
+    Input.action_release("run")
     _release_movement()
     queue_redraw()
 
@@ -112,8 +123,9 @@ func _draw() -> void:
         var style := StyleBoxFlat.new()
         style.set_corner_radius_all(24)
         style.set_border_width_all(2)
-        style.bg_color = Color(0.18,0.32,0.28,0.92) if action in fingers.values() else Color(0.025,0.045,0.055,0.68)
-        style.border_color = Color(0.72,0.84,0.80,0.82)
+        var is_active: bool = action in fingers.values() or (action == "run" and sprint_toggle)
+        style.bg_color = Color(0.12,0.42,0.34,0.96) if is_active else Color(0.025,0.045,0.055,0.68)
+        style.border_color = Color("6ee3cb") if is_active else Color(0.72,0.84,0.80,0.82)
         draw_style_box(style, rect)
         var text: String = labels[action]
         var font := ThemeDB.fallback_font
