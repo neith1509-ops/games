@@ -220,8 +220,23 @@ static func palm(parent: Node3D, pos: Vector3, height: float) -> void:
 static func tree(parent: Node3D, pos: Vector3, height: float) -> void:
     if not shapes.has("card"):
         shapes["card"] = leaf_mesh([[Vector3(-1.3,-1.3,0), Vector3(1.3,-1.3,0), 1.0], [Vector3(-1.3,1.3,0), Vector3(1.3,1.3,0), 0.0]])
-    var trunk := cylinder(parent, pos + Vector3(0, height * 0.3, 0), 0.26, height * 0.6, Color.WHITE, 0.14)
+    var trunk_position := pos + Vector3(0, height * 0.3, 0)
+    var trunk := cylinder(parent, trunk_position, 0.26, height * 0.6, Color.WHITE, 0.14)
     trunk.material_override = pbr("bark", 1.2)
+    # One stable trunk collider per tree. Leaf cards remain visual-only, so
+    # branches cannot snag the player or create dozens of tiny physics contacts.
+    var trunk_body := StaticBody3D.new()
+    trunk_body.name = "TreeTrunkCollision"
+    trunk_body.collision_layer = 1
+    trunk_body.collision_mask = 0
+    parent.add_child(trunk_body)
+    trunk_body.position = trunk_position
+    var trunk_shape := CollisionShape3D.new()
+    var trunk_cylinder := CylinderShape3D.new()
+    trunk_cylinder.radius = 0.24
+    trunk_cylinder.height = height * 0.62
+    trunk_shape.shape = trunk_cylinder
+    trunk_body.add_child(trunk_shape)
     var rng := RandomNumberGenerator.new(); rng.seed = int(absf(pos.x * 73 + pos.z * 31)) + 7
     for i in 26:
         var offset := Vector3(rng.randf_range(-1,1), rng.randf_range(-0.7,0.9), rng.randf_range(-1,1)).limit_length(1.2)
