@@ -18,6 +18,7 @@ func _gui_input(event: InputEvent) -> void:
         expanded = not expanded
         custom_minimum_size = Vector2(300,300) if expanded else Vector2(210,210)
         size = custom_minimum_size
+        position = Vector2(20,20) if expanded else Vector2(26,140)
         queue_redraw()
         accept_event()
 

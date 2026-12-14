@@ -80,7 +80,7 @@ func _ready() -> void:
     make_marker()
     hud=HUD.new(); add_child(hud); hud.action_requested.connect(on_action)
     hud.map.player=player; hud.map.traffic=traffic
-    hud.map.landmarks = [{"name":"VELVET TIDE CLUB","position":Vector3(40,0,40),"color":Color("ff55ad")},{"name":"MERCADINHO","position":Vector3(-40,0,-40),"color":Color("f3c66e")}]
+    hud.map.landmarks = [{"name":"VELVET TIDE CLUB","position":Vector3(40,0,40),"color":Color("ff55ad")},{"name":"MERCADINHO","position":Vector3(-40,0,-48),"color":Color("f3c66e")}]
     engine_audio=EngineAudio.new(); engine_audio.car=player; add_child(engine_audio)
     apply_settings()
     hud.show_home(career); get_tree().paused=true
