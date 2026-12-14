@@ -11,6 +11,8 @@ var career = Career.new()
 var city: Node3D
 var player: CharacterBody3D
 var on_foot
+var active_interior: Node3D
+var outside_position: Vector3 = Vector3.ZERO
 var in_vehicle: bool = true
 var traffic: Array = []
 var traffic_ai: Array = []
@@ -27,7 +29,9 @@ var next_gate: int = 1
 var passed: int = 0
 var race_time: float = 0
 var countdown_time: float = 0
-var camera_mode: int = 0\nvar camera_orbit_yaw: float = 0.0\nvar camera_orbit_pitch: float = 0.12
+var camera_mode: int = 0
+var camera_orbit_yaw: float = 0.0
+var camera_orbit_pitch: float = 0.12
 var recovering: float = 0
 var finish_result: Dictionary = {}
 var test_mode: bool = false
@@ -101,7 +105,11 @@ func _unhandled_input(event: InputEvent) -> void:
         on_action("pause",-1)
     elif event.is_action_pressed("camera"): camera_mode=(camera_mode+1)%3
     elif event.is_action_pressed("reset"): recover_player()
-    elif event.is_action_pressed("vehicle_toggle"): toggle_vehicle_mode()\n    elif event.is_action_pressed("interact"): toggle_vehicle_mode()\n    elif event is InputEventScreenDrag and hud.mobile and event.position.x > get_viewport_rect().size.x * 0.55 and event.position.y < get_viewport_rect().size.y * 0.68:\n        camera_orbit_yaw = wrapf(camera_orbit_yaw - event.relative.x * 0.006, -PI, PI)\n        camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.003, -0.12, 0.42)
+    elif event.is_action_pressed("vehicle_toggle"): interact_world()
+    elif event.is_action_pressed("interact"): interact_world()
+    elif event is InputEventScreenDrag and hud.mobile and event.position.x > get_viewport_rect().size.x * 0.55 and event.position.y < get_viewport_rect().size.y * 0.68:
+        camera_orbit_yaw = wrapf(camera_orbit_yaw - event.relative.x * 0.006, -PI, PI)
+        camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.003, -0.12, 0.42)
     elif event.is_action_pressed("career"):
         get_tree().paused=true; hud.show_career(career)
 
@@ -138,8 +146,27 @@ func on_action(action: String, index: int) -> void:
             hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0)
         "camera": camera_mode=(camera_mode+1)%3
         "reset": recover_player()
-        "vehicle_toggle": toggle_vehicle_mode()
+        "vehicle_toggle": interact_world()
         "quit": get_tree().quit()
+
+func interact_world() -> void:
+    if in_vehicle:
+        toggle_vehicle_mode()
+        return
+    if active_interior != null:
+        active_interior.visible = false
+        on_foot.global_position = outside_position
+        active_interior = null
+        return
+    for room in city.interior_rooms:
+        var entrance: Vector3 = room.get_meta("entrance_position")
+        if on_foot.global_position.distance_to(entrance) <= 5.0:
+            outside_position = entrance + Vector3(0,0,2.0)
+            active_interior = room
+            room.visible = true
+            on_foot.global_position = room.global_position + Vector3(0,0,3.7)
+            return
+    toggle_vehicle_mode()
 
 func toggle_vehicle_mode() -> void:
     if active_event >= 0 or not is_instance_valid(on_foot): return
@@ -271,10 +298,12 @@ func _physics_process(delta: float) -> void:
 func update_hud() -> void:
     hud.speed_label.text="%03d" % int(absf(player.speed)*3.6) if in_vehicle else "WALK"
     hud.nitro.value=player.nitro*100
-    hud.stats.text="%s\n$%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars()]
+    hud.stats.text="%s
+$%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars()]
     if active_event>=0:
         var lap: int=mini(Catalog.EVENTS[active_event].laps,passed/route.size()+1)
-        hud.race_label.text="POSITION %s / 4    LAP %s / %s\n%02d:%05.2f  •  CHECKPOINT %s / %s" % [place(),lap,Catalog.EVENTS[active_event].laps,int(race_time/60),fmod(race_time,60),passed+1,route.size()*Catalog.EVENTS[active_event].laps]
+        hud.race_label.text="POSITION %s / 4    LAP %s / %s
+%02d:%05.2f  •  CHECKPOINT %s / %s" % [place(),lap,Catalog.EVENTS[active_event].laps,int(race_time/60),fmod(race_time,60),passed+1,route.size()*Catalog.EVENTS[active_event].laps]
         hud.hint.text="FOLLOW THE GOLD RINGS  /  R: recover (+3 seconds)"
     else:
         hud.race_label.text="FREE ROAM / MERIDIAN"
@@ -287,7 +316,10 @@ func _process(delta: float) -> void:
     var forward: Vector3=-actor.global_transform.basis.z
     var actor_speed: float=absf(player.speed) if in_vehicle else 0.0
     var look: Vector3=actor.position+Vector3.UP*(1.3 if in_vehicle else 1.35)+forward*6
-    var distance: float = (6.2 + actor_speed * 0.018) if in_vehicle else 4.8\n    var height: float = 2.6 if in_vehicle else 2.25\n    var orbit_offset: Vector3 = actor.global_transform.basis * Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)\n    var target: Vector3 = actor.position + orbit_offset
+    var distance: float = (6.2 + actor_speed * 0.018) if in_vehicle else 4.8
+    var height: float = 2.6 if in_vehicle else 2.25
+    var orbit_offset: Vector3 = actor.global_transform.basis * Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)
+    var target: Vector3 = actor.position + orbit_offset
     if camera_mode==1:
         target=actor.position+Vector3.UP*(1.62 if in_vehicle else 1.55)+forward*0.55; look=target+forward*40
     elif camera_mode==2:
@@ -298,5 +330,6 @@ func _process(delta: float) -> void:
         if not hit.is_empty(): target=hit.position+hit.normal*0.4
     camera.position=target if camera_mode==1 else camera.position.lerp(target,1-exp(-delta*7))
     camera.look_at(look)
+    city.update_streaming(actor.global_position)
     camera.fov=lerpf(camera.fov,74.0 if in_vehicle and player.boost_active else 66.0,delta*3)
     if marker.visible: marker_ring.rotate_y(delta*0.3)
