@@ -7,6 +7,7 @@ const SPACING: float = 80.0
 const LIMIT: float = 280.0
 var traffic_routes: Array = []
 var modules: Array[Node3D] = []
+var interior_entries: Array[Vector3] = []
 
 func _ready() -> void:
     build()
@@ -77,6 +78,7 @@ func build() -> void:
     Models.box(self,Vector3(-160,0.07,27),Vector3(13,0.08,9),Color("216e70"))
     make_sign(Vector3(-160,4,30),"GARAGE",Color("65e6cf"))
     Models.batch_static(self)
+    build_interiors()
 
 func furnish(block: Node3D) -> void:
     var iron := Models.material(Color("272d30"),0.7)
@@ -128,3 +130,31 @@ static func district(pos: Vector3) -> String:
 
 static func on_road(pos: Vector3) -> bool:
     return absf(pos.x-roundf(pos.x/80)*80)<9 or absf(pos.z-roundf(pos.z/80)*80)<9
+
+func build_interiors() -> void:
+    for entry in [Vector3(-120.0, 0.0, 43.0), Vector3(42.0, 0.0, 123.0)]:
+        interior_entries.append(entry)
+        var room := Node3D.new()
+        room.name = "Interior_" + str(interior_entries.size())
+        room.position = entry + Vector3(0, 0, -14)
+        add_child(room)
+        room.visible = false
+        room.set_meta("interior_room", true)
+        var floor_mat := Models.pbr("wood", 2.5, Color("a7835f"))
+        var wall_mat := Models.pbr("facade_plaster", 3.0, Color("d6c8b2"))
+        var dark := Models.material(Color("343638"), 0.15)
+        Models.solid(room, Vector3(0,-0.12,0), Vector3(10,0.24,12), floor_mat, true)
+        for x in [-5.0,5.0]:
+            Models.solid(room, Vector3(x,1.55,0), Vector3(0.2,3.1,12), wall_mat, true)
+        Models.solid(room, Vector3(0,1.55,-6), Vector3(10,3.1,0.2), wall_mat, true)
+        Models.solid(room, Vector3(-2.9,1.55,6), Vector3(4.2,3.1,0.2), wall_mat, true)
+        Models.solid(room, Vector3(3.9,1.55,6), Vector3(2.2,3.1,0.2), wall_mat, true)
+        Models.solid(room, Vector3(0,3.15,0), Vector3(10,0.2,12), wall_mat)
+        Models.solid(room, Vector3(-2.7,0.55,-2.2), Vector3(3.6,0.7,1.1), Models.material(Color("52645d")))
+        Models.solid(room, Vector3(-2.7,0.95,-2.65), Vector3(3.6,0.35,0.25), Models.material(Color("52645d")))
+        Models.solid(room, Vector3(0.4,0.42,-0.2), Vector3(1.8,0.18,1.0), floor_mat)
+        Models.solid(room, Vector3(3.8,1.15,-3.8), Vector3(0.12,1.4,2.2), dark)
+        Models.solid(room, Vector3(3.65,1.1,-3.8), Vector3(0.08,0.85,1.5), Models.material(Color("18262b"),0.3))
+        Models.solid(room, Vector3(-3.7,1.0,1.2), Vector3(1.3,1.8,0.7), Models.pbr("bark",1.0))
+        Models.cylinder(room, Vector3(2.8,1.9,1.8), 0.08, 2.8, Color("6b6256"))
+        Models.cylinder(room, Vector3(2.8,3.25,1.8), 0.42, 0.3, Color("e6c995"))
