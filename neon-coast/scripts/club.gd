@@ -225,7 +225,7 @@ func _vip() -> void:
     for z in [-4.5, 3.5]:
         _block(Vector3(12.55, 1.55, z), Vector3(0.08, 0.08, 4), gold)
         _block(Vector3(12.55, 1.1, z), Vector3(0.08, 0.95, 0.08), gold)
-    vip_door = Models.solid(access_doors_root, Vector3(13.3, 1.4, -0.5), Vector3(0.18, 2.2, 2.8), Models.material(Color("17131b"), 0.8), false)
+    vip_door = Models.solid(access_doors_root, Vector3(13.3, 1.4, -0.5), Vector3(0.18, 2.2, 2.8), Models.material(Color("17131b"), 0.8), true)
     _make_access_panel(self, Vector3(11.8, 1.45, -0.5), "VIP ACCESS")
     _sofa(Vector3(20, 0.6, 3.8), 0.0, velvet)
     _sofa(Vector3(20, 0.6, -4.8), PI, velvet)
@@ -256,7 +256,7 @@ func _private_rooms() -> void:
         _block(Vector3(14.86, 2.95, z), Vector3(0.06, 0.06, 2.2), _glow(neon[i], 3.5))
         _block(Vector3(26.4, 2.6, z), Vector3(0.08, 0.1, 5.4), _glow(neon[i], 3.0))
         _sofa(Vector3(24.8, 0, z), PI / 2, velvet)
-        var room_door := Models.solid(access_doors_root, Vector3(15.2, 1.4, z), Vector3(0.16, 2.2, 2.0), Models.material(Color("17131b"), 0.8), false)
+        var room_door := Models.solid(access_doors_root, Vector3(15.2, 1.4, z), Vector3(0.16, 2.2, 2.0), Models.material(Color("17131b"), 0.8), true)
         vip_room_doors.append(room_door)
         _make_access_panel(self, Vector3(14.2, 1.45, z), "PRIVATE LOUNGE")
         Models.cylinder(self, Vector3(21.4, FLOOR + 0.45, z + 1.7), 0.45, 0.06, Color("c79b4a"))
@@ -285,14 +285,14 @@ func _hidden_entrance() -> void:
         var step_z: float = -4.35 + i * 0.82
         Models.solid(street, Vector3(-28.5, step_y, step_z), Vector3(3.0, 0.24, 0.88), concrete, true)
     Models.solid(street, Vector3(-30.15, -3.55, 1.9), Vector3(0.16, 7.2, 14.0), dark, true)
-    Models.solid(street, Vector3(-26.85, -3.55, 1.9), Vector3(0.16, 7.2, 14.0), dark, true)
+    Models.solid(street, Vector3(-26.85, -3.55, -0.5), Vector3(0.16, 7.2, 10.0), dark, true)
     Models.solid(street, Vector3(-28.5, -7.12, 8.0), Vector3(3.0, 0.18, 1.8), concrete, true)
     # Camouflaged surface door and a physical illuminated keypad.
-    surface_door = Models.solid(street, Vector3(-30.95, 1.2, -5.2), Vector3(0.16, 2.35, 2.3), dark, false)
+    surface_door = Models.solid(street, Vector3(-30.95, 1.2, -5.2), Vector3(0.16, 2.35, 2.3), dark, true)
     surface_door.name = "DisguisedAlleyDoor"
-    _make_access_panel(street, Vector3(-30.72, 1.45, -3.55), "SERVICE ACCESS")
+    _make_access_panel(street, Vector3(-31.2, 1.45, -3.55), "SERVICE ACCESS")
     # The stairwell terminates at the club interior. The door is visual and is hidden on successful entry.
-    entry_door = Models.solid(access_doors_root, Vector3(-26.72, 1.4, 3.4), Vector3(0.16, 2.2, 2.8), metal, false)
+    entry_door = Models.solid(access_doors_root, Vector3(-26.72, 1.4, 3.4), Vector3(0.16, 2.2, 2.8), metal, true)
     entry_door.name = "UndergroundEntryDoor"
 
 func _make_access_panel(parent: Node3D, pos: Vector3, caption: String) -> void:
@@ -349,16 +349,24 @@ func _make_access_panel(parent: Node3D, pos: Vector3, caption: String) -> void:
     zero_label.shaded = false
     panel.add_child(zero_label)
 
+func _toggle_access_door(door: MeshInstance3D, opened: bool) -> void:
+    if not is_instance_valid(door):
+        return
+    door.visible = not opened
+    for child in door.get_children():
+        if child is StaticBody3D:
+            child.collision_layer = 0 if opened else 1
+
 func set_access_open(target: String, opened: bool) -> void:
     if target == "club":
-        if is_instance_valid(entry_door): entry_door.visible = not opened
-        if is_instance_valid(surface_door): surface_door.visible = not opened
+        _toggle_access_door(entry_door, opened)
+        _toggle_access_door(surface_door, opened)
     elif target == "vip":
-        if is_instance_valid(vip_door): vip_door.visible = not opened
+        _toggle_access_door(vip_door, opened)
     elif target.begins_with("vip_room_"):
         var room_index: int = target.get_slice("_", 2).to_int()
-        if room_index >= 0 and room_index < vip_room_doors.size() and is_instance_valid(vip_room_doors[room_index]):
-            vip_room_doors[room_index].visible = not opened
+        if room_index >= 0 and room_index < vip_room_doors.size():
+            _toggle_access_door(vip_room_doors[room_index], opened)
 
 
 func _sound() -> void:
