@@ -74,6 +74,7 @@ func _ready() -> void:
     player.visible=false; player.enabled=false
     on_foot=OnFoot.new(); add_child(on_foot); on_foot.set_avatar(selected_avatar)
     active_interior=city.interior_rooms[0]; active_interior.visible=true
+    outside_position=active_interior.get_meta("entrance_position")+Vector3(0,0,2.0)
     on_foot.global_position=active_interior.global_position+Vector3(0,0,3.7); on_foot.visible=true; on_foot.enabled=true
     in_vehicle=false
     camera=Camera3D.new(); add_child(camera); camera.current=true; camera.fov=68; camera.far=700
@@ -195,6 +196,8 @@ func on_action(action: String, index: int) -> void:
             hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0)
         "camera":
             if in_vehicle: camera_mode=1-camera_mode
+        "map":
+            hud.show_map_menu()
         "single":
             hud.show_character_select(false)
         "character":
@@ -229,6 +232,7 @@ func interact_world() -> void:
                 on_foot.set_interaction(item.action)
                 return
         active_interior.visible = false
+        on_foot.set_interaction("")
         on_foot.global_position = outside_position
         active_interior = null
         return
@@ -400,7 +404,7 @@ $%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars(
         if in_vehicle:
             hud.hint.text="CAM: SWITCH VIEW    /    F: EXIT VEHICLE"
         elif active_interior != null:
-            hud.hint.text="TAP USE NEAR SOFA, BED OR BATHROOM  /  EXIT HOME"
+            hud.hint.text=("RESTING: %s  /  TAP USE TO STAND" % on_foot.interaction_state.to_upper()) if on_foot.interaction_state != "" else "TAP USE NEAR SOFA, BED OR BATHROOM  /  EXIT HOME"
         else:
             var near_door: bool = false
             for room in city.interior_rooms:

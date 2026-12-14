@@ -96,8 +96,8 @@ func show_home(career, in_race: bool = false) -> void:
     button(character_row,"MALE  " + ("[SELECTED]" if selected_avatar.begins_with("m") else ""), "character",0)
     button(character_row,"FEMALE  " + ("[SELECTED]" if selected_avatar.begins_with("f") else ""), "character",1)
     button(menu_box,"PLAY  /  " + ("RESUME RACE" if in_race else "FREE ROAM"),"resume")
-    button(menu_box,"CAREER  /  Choose an event","career")
-    button(menu_box,"HOME & PERSONAL SPACE","home")
+    button(menu_box,"CITY ACTIVITIES  /  Optional challenges","career")
+    
     var row := HBoxContainer.new(); menu_box.add_child(row)
     button(row,"SOUND: ON" if career.sound else "SOUND: OFF","sound")
     button(row,"CITY MAP","map")
