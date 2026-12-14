@@ -1,0 +1,5 @@
+asset,source,author,license,generation,asset_count
+Courier truck,scripts/models.gd and scripts/vehicle.gd,Project contributors,MIT,Original primitive and wheel mesh assembly,1
+Corridor landmark silhouettes,scripts/sri_lanka_route.gd,Project contributors,MIT,Original geometric Lotus Tower and Kandy Lake,2
+Roads and roadside building clusters,scripts/sri_lanka_route.gd and scripts/models.gd,Project contributors,MIT,Original runtime construction in game meters,8 clusters
+Courier skinned character,https://poly.pizza/m/kZ3DmIoGip,Quaternius,CC0-1.0,Removed unused animation clips and repacked GLB buffers,1 mesh set and 3 clips
