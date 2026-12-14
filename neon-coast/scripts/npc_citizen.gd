@@ -147,7 +147,7 @@ func receive_social() -> void:
     speech_label.visible = true
 
 func get_dialogue(hour: int) -> String:
-    if hour >= 22 or hour < 6:
+    if hour >= sleep_start_hour or hour < wake_hour:
         return "%s: I'm heading to bed. It's quiet in %s at this hour." % [resident_name, district_name]
     if hour >= 6 and hour < 11:
         return "%s: Good morning! The streets are waking up." % resident_name
