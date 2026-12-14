@@ -40,7 +40,7 @@ func _ready() -> void:
     city=City.new(); add_child(city)
     player=Vehicle.new(); player.is_player=true; add_child(player)
     player.configure(career.selected,career.level(career.selected)); player.respawn(Vector3(-160,0,25),Vector3.FORWARD)
-    on_foot=OnFoot.new(); add_child(on_foot); on_foot.global_position=Vector3(-156,0,25); on_foot.visible=false
+    on_foot=OnFoot.new(); on_foot.avatar=career.avatar; add_child(on_foot); on_foot.global_position=Vector3(-156,0,25); on_foot.visible=false
     camera=Camera3D.new(); add_child(camera); camera.current=true; camera.fov=68; camera.far=700
     camera.position=player.position+Vector3(0,5,10); camera.look_at(player.position+Vector3(0,1,0))
     for i in mini(city.traffic_routes.size(),14):
@@ -136,6 +136,11 @@ func on_action(action: String, index: int) -> void:
             career.low_quality=not career.low_quality; career.save_game(); apply_settings(); hud.show_home(career,active_event>=0)
         "touch":
             hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0)
+        "character":
+            if active_event < 0:
+                career.avatar = "female" if career.avatar == "m01" else "m01"
+                career.save_game(); on_foot.set_avatar(career.avatar)
+                hud.show_home(career,false)
         "camera": camera_mode=(camera_mode+1)%3
         "reset": recover_player()
         "vehicle_toggle": toggle_vehicle_mode()

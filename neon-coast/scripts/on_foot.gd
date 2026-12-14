@@ -5,6 +5,7 @@ var enabled: bool = false
 var walk_speed: float = 5.2
 var turn_speed: float = 8.0
 var body_root: Node3D
+var avatar: String = "m01"
 
 func _ready() -> void:
     collision_layer = 4
@@ -17,8 +18,21 @@ func _ready() -> void:
     collider.shape = capsule
     collider.position.y = 0.9
     add_child(collider)
+    _create_body()
+
+func _create_body() -> void:
     body_root = Character.new()
+    body_root.avatar = avatar
     add_child(body_root)
+
+func set_avatar(value: String) -> void:
+    if value not in ["m01", "female"] or value == avatar:
+        return
+    avatar = value
+    if is_instance_valid(body_root):
+        remove_child(body_root)
+        body_root.queue_free()
+    _create_body()
 
 func _physics_process(delta: float) -> void:
     if not enabled:

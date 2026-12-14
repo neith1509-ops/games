@@ -75,6 +75,8 @@ func show_home(career, in_race: bool = false) -> void:
     menu_page="home"
     begin_menu("OWN THE STREETS.","An open city. Five events. One coast champion.")
     label(menu_box,"$%s     /     %s STARS     /     %s" % [career.credits,career.stars(),Catalog.VEHICLES[career.selected].name],18)
+    if not in_race:
+        button(menu_box,"PROTAGONIST / NEITH" if career.avatar == "m01" else "PROTAGONIST / MIA","character")
     button(menu_box,"RESUME RACE" if in_race else "FREE ROAM  /  Explore Meridian","resume")
     button(menu_box,"CAREER  /  Choose an event","career")
     button(menu_box,"GARAGE  /  Cars & upgrades","garage")

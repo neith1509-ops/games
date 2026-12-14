@@ -26,17 +26,24 @@ func run() -> void:
     career.award(0,3)
     check(career.stars()==3,"replays cannot duplicate earned stars")
     career.credits=5000
+    career.avatar="female"
+    career.save_game()
     check(career.buy(1) and career.selected==1,"eligible car purchase and selection")
     check(career.upgrade() and career.level(1)==1,"performance upgrade purchase")
     var restored=Career.new(path); restored.load_game()
-    check(restored.selected==1 and restored.level(1)==1 and restored.stars()==3,"save round trip preserves career")
+    check(restored.selected==1 and restored.level(1)==1 and restored.stars()==3 and restored.avatar=="female","save round trip preserves career and protagonist")
     var file:=FileAccess.open(path,FileAccess.WRITE); file.store_string("corrupted"); file.close()
     restored=Career.new(path); restored.load_game()
     check(restored.selected==1,"corrupted primary save falls back to backup")
     check(career.award(99,1).is_empty(),"invalid event cannot award rewards")
     var main=load("res://scenes/main.tscn").instantiate()
     root.add_child(main); current_scene=main
+    check(main.on_foot.avatar=="m01" and main.on_foot.body_root.avatar=="m01","NEITH loads the male rig")
     main.career=Career.new(path)
+    main.on_action("character",-1)
+    check(main.on_foot.avatar=="female" and main.on_foot.body_root.avatar=="female","MIA switches to the female rig")
+    main.on_action("character",-1)
+    check(main.on_foot.avatar=="m01" and main.on_foot.body_root.avatar=="m01","switching back restores NEITH")
     await process_frame
     var menu_rect: Rect2=main.hud.overlay.get_child(1).get_global_rect()
     check(menu_rect.position.x>=0 and menu_rect.position.y>=0 and menu_rect.end.x<=1281 and menu_rect.end.y<=721,"menu fits the viewport")

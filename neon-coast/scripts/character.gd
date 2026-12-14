@@ -6,7 +6,7 @@ const CURVES = {"Pelvis": 0.17, "Thigh": 0.15, "Calf": 0.04, "Spine2": 0.08}
 static var meshes: Dictionary = {}
 static var clips: Dictionary = {}
 ## Set before adding to the tree. Defaults describe the playable character.
-var avatar: String = "female"
+var avatar: String = "m01"
 var curvy: bool = true
 var outfit: String = ""
 var routine: String = ""
