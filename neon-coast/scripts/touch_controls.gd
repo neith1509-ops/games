@@ -31,7 +31,7 @@ func layout() -> void:
         }
     else:
         zones = {
-            "jump": Rect2(v.x-202, v.y-104, 76, 72),
+            "jump": Rect2(v.x-112, v.y-190, 76, 72),
             "crouch": Rect2(v.x-112, v.y-104, 76, 72),
             "run": Rect2(28, v.y-232, 108, 54),
             "interact": Rect2(v.x-202, v.y-190, 76, 72)
