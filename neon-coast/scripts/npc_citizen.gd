@@ -226,7 +226,19 @@ func get_dialogue(hour: int) -> String:
     if hour >= sleep_start_hour or hour < wake_hour:
         line = "I'm heading to bed. It's quiet in %s at this hour." % district_name
     elif routine_phase == "work" and not workplace_name.is_empty():
-        line = "I work at %s. I am on shift right now." % workplace_name
+        match workplace_name:
+            "MARKET":
+                line = "Welcome to the market. I can help you find groceries and everyday supplies."
+            "BURGER":
+                line = "Welcome! The kitchen is open. We serve hot meals and takeaway."
+            "ICECREAM":
+                line = "Hi there! Fresh ice cream is ready. Pick your favourite flavour."
+            "PHARMACY":
+                line = "Welcome to the pharmacy. We have everyday health and care essentials."
+            "EXECUTIVE":
+                line = "I work at Meridian Executive. The private club entrance is about 80 metres south of this building."
+            _:
+                line = "I'm working at %s today." % workplace_name
     elif dialogue_count > 1 and not last_topic.is_empty():
         line = "Good to see you again. I remember we talked about: %s" % last_topic
     elif hour >= 6 and hour < 11:
