@@ -288,9 +288,9 @@ func _hidden_entrance() -> void:
     Models.solid(street, Vector3(-26.85, -3.55, -0.5), Vector3(0.16, 7.2, 10.0), dark, true)
     Models.solid(street, Vector3(-28.5, -7.12, 8.0), Vector3(3.0, 0.18, 1.8), concrete, true)
     # Camouflaged surface door and a physical illuminated keypad.
-    surface_door = Models.solid(street, Vector3(-30.95, 1.2, -5.2), Vector3(0.16, 2.35, 2.3), dark, true)
+    surface_door = Models.solid(street, Vector3(-28.5, 1.2, -5.2), Vector3(3.0, 2.35, 0.16), dark, true)
     surface_door.name = "DisguisedAlleyDoor"
-    _make_access_panel(street, Vector3(-31.2, 1.45, -3.55), "SERVICE ACCESS")
+    _make_access_panel(street, Vector3(-30.4, 1.45, -5.2), "SERVICE ACCESS")
     # The stairwell terminates at the club interior. The door is visual and is hidden on successful entry.
     entry_door = Models.solid(access_doors_root, Vector3(-26.72, 1.4, 3.4), Vector3(0.16, 2.2, 2.8), metal, true)
     entry_door.name = "UndergroundEntryDoor"
