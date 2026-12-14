@@ -146,6 +146,11 @@ func on_action(action: String, index: int) -> void:
         "touch":
             hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0)
         "camera": camera_mode=(camera_mode+1)%3
+        "character":
+            selected_avatar = "m01" if index == 0 else "f01"
+            on_foot.set_avatar(selected_avatar)
+            hud.selected_avatar = selected_avatar
+            hud.show_home(career, active_event >= 0)
         "reset": recover_player()
         "vehicle_toggle": interact_world()
         "quit": get_tree().quit()
