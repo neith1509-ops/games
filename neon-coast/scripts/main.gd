@@ -448,7 +448,37 @@ func _set_home_interior_active(room: Node3D, enabled: bool) -> void:
     room.visible = enabled
     _set_home_interior_collision(room, enabled)
 
+func animate_room_door(room: Node3D, open: bool) -> Tween:
+    if not is_instance_valid(room): return null
+    var hinge := room.get_meta("door_hinge") as Node3D
+    if not is_instance_valid(hinge): return null
+    if bool(room.get_meta("door_open", false)) == open: return null
+    room.set_meta("door_open", open)
+    var tween := create_tween()
+    var target_angle: float = -PI * 0.43 if open else 0.0
+    tween.tween_property(hinge, "rotation:y", target_angle, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT if open else Tween.EASE_IN_OUT)
+    return tween
+
+func finish_enter_room(room: Node3D) -> void:
+    if not is_instance_valid(room):
+        door_transitioning = false
+        return
+    active_interior = room
+    _set_home_interior_active(room, true)
+    on_foot.global_position = room.global_position + Vector3(1.55, 0, 0.2)
+    on_foot.velocity = Vector3.ZERO
+    door_transitioning = false
+
+func finish_exit_room(room: Node3D) -> void:
+    if is_instance_valid(room):
+        var tween := animate_room_door(room, false)
+        if tween != null:
+            tween.finished.connect(func(): door_transitioning = false)
+            return
+    door_transitioning = false
+
 func interact_world() -> void:
+    if door_transitioning: return
     if not in_vehicle and active_interior == null:
         var club_panel := Vector3(9.6, 1.45, 34.8)
         if on_foot.global_position.distance_to(club_panel) <= 3.0:
@@ -474,10 +504,14 @@ func interact_world() -> void:
             if item.room == active_interior and on_foot.global_position.distance_to(active_interior.to_global(item.position)) <= 2.7:
                 on_foot.set_interaction(item.action)
                 return
-        _set_home_interior_active(active_interior, false)
+        var leaving_room := active_interior
+        _set_home_interior_active(leaving_room, false)
         on_foot.set_interaction("")
         on_foot.global_position = outside_position
+        on_foot.velocity = Vector3.ZERO
         active_interior = null
+        door_transitioning = true
+        finish_exit_room(leaving_room)
         return
     for room in city.interior_rooms:
         var entrance: Vector3 = room.get_meta("entrance_position")
@@ -486,9 +520,12 @@ func interact_world() -> void:
                 hud.hint.text = "HOME LOCKED  /  THIS RESIDENT IS NOT RECEIVING VISITORS"
                 return
             outside_position = entrance + Vector3(0,0,2.0)
-            active_interior = room
-            _set_home_interior_active(room, true)
-            on_foot.global_position = room.global_position + Vector3(1.55,0,0.2)
+            door_transitioning = true
+            var door_tween := animate_room_door(room, true)
+            if door_tween != null:
+                door_tween.finished.connect(func(): finish_enter_room(room))
+            else:
+                finish_enter_room(room)
             if is_instance_valid(world_audio): world_audio.play_event("door")
             return
     toggle_vehicle_mode()
