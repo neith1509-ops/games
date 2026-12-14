@@ -3,11 +3,14 @@ extends Node3D
 const DIR = "res://assets/character/"
 ## Girth added around each bone, weighted by the vertex's skin weights.
 const CURVES = {"Pelvis": 0.13, "Thigh": 0.095, "Calf": 0.03, "Spine2": 0.04}
+## Subtle athletic shaping for male avatars: chest, arms and legs, without changing the waist or hips.
+const ATHLETIC_CURVES = {"Thigh": 0.035, "Calf": 0.018, "Spine2": 0.055, "UpperArm": 0.045, "Forearm": 0.022}
 static var meshes: Dictionary = {}
 static var clips: Dictionary = {}
 ## Set before adding to the tree. Defaults describe the playable character.
 var avatar: String = "female"
 var curvy: bool = true
+var athletic: bool = false
 var outfit: String = ""
 var routine: String = ""
 var animation: AnimationPlayer
@@ -33,7 +36,7 @@ func _ready() -> void:
     jump_modifier = load("res://scripts/jump_modifier.gd").new()
     jump_modifier.name = "JumpModifier"
     skeleton.add_child(jump_modifier)
-    var key: String = "%s:%s:%s" % [avatar, curvy, outfit]
+    var key: String = "%s:%s:%s:%s" % [avatar, curvy, athletic, outfit]
     if not meshes.has(key):
         meshes[key] = _shape(mesh, skeleton)
     mesh.mesh = meshes[key]
@@ -127,7 +130,8 @@ func _shape(instance: MeshInstance3D, skeleton: Skeleton3D) -> ArrayMesh:
                     continue
                 var bone: int = bones[joints[v * per + k]]
                 var name: String = skeleton.get_bone_name(bone).get_slice(" ", skeleton.get_bone_name(bone).get_slice_count(" ") - 1)
-                if not curvy or not CURVES.has(name):
+                var profile: Dictionary = CURVES if curvy else (ATHLETIC_CURVES if athletic else {})
+                if not profile.has(name):
                     continue
                 var centre: Vector3 = skeleton.get_bone_global_rest(bone).origin
                 var radial := Vector3(point.x - centre.x, 0, point.z - centre.z)
@@ -136,7 +140,7 @@ func _shape(instance: MeshInstance3D, skeleton: Skeleton3D) -> ArrayMesh:
                     radial.z = maxf(radial.z, 0.0)
                 elif name == "Pelvis" and radial.z < 0.0:
                     radial.z *= 1.3
-                offset += radial * CURVES[name] * weight
+                offset += radial * float(profile[name]) * weight
             vertices[v] = point + offset
         arrays[Mesh.ARRAY_VERTEX] = vertices
         var flags: int = Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0

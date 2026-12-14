@@ -49,6 +49,7 @@ func _build_visual() -> void:
     body_root = Character.new()
     body_root.avatar = avatar_id
     body_root.curvy = avatar_id.begins_with("f")
+    body_root.athletic = avatar_id.begins_with("m")
     add_child(body_root)
 
 func toggle_crouch() -> void:
