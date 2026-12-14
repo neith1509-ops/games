@@ -21,6 +21,7 @@ var multiplayer_mode: bool = false
 var lan_address: LineEdit
 var lan_status: Label
 var camera_button: Button
+var version_label: Label
 
 func _ready() -> void:
     process_mode=Node.PROCESS_MODE_ALWAYS
@@ -71,11 +72,12 @@ func _ready() -> void:
     var blur_material := ShaderMaterial.new(); blur_material.shader = blur_shader; blurred.material = blur_material
     var ambient := ColorRect.new(); overlay.add_child(ambient); ambient.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ambient.color=Color(0.02,0.24,0.25,0.16)
     var shade := ColorRect.new(); overlay.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); shade.color=Color(0.015,0.02,0.045,0.78)
-    var panel := PanelContainer.new(); overlay.add_child(panel); panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER); panel.offset_left=-450; panel.offset_top=-310; panel.offset_right=450; panel.offset_bottom=310
+    var panel := PanelContainer.new(); overlay.add_child(panel); panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER); panel.offset_left=-360; panel.offset_top=-245; panel.offset_right=360; panel.offset_bottom=245
     var backdrop := StyleBoxFlat.new(); backdrop.bg_color=Color(0.025,0.035,0.045,0.97); backdrop.set_corner_radius_all(10); backdrop.set_border_width_all(1); backdrop.border_color=Color("92734e"); backdrop.content_margin_left=30; backdrop.content_margin_right=30; backdrop.content_margin_top=24; backdrop.content_margin_bottom=24
     panel.add_theme_stylebox_override("panel",backdrop)
     var scroll := ScrollContainer.new(); panel.add_child(scroll); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
     menu_box=VBoxContainer.new(); scroll.add_child(menu_box); menu_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; menu_box.add_theme_constant_override("separation",12)
+    version_label=Label.new(); overlay.add_child(version_label); version_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); version_label.offset_left=-190; version_label.offset_top=-34; version_label.offset_right=-18; version_label.offset_bottom=-12; version_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT; version_label.add_theme_font_size_override("font_size",12); version_label.modulate=Color("a8b0b2"); version_label.text="LEROY  v%s" % ProjectSettings.get_setting("application/config/version","1.0.0"); version_label.visible=false
 
 func label(parent: Node, text: String, font_size: int = 18) -> Label:
     var node := Label.new(); parent.add_child(node); node.text=text; node.add_theme_font_size_override("font_size",font_size)
@@ -92,6 +94,7 @@ func set_vehicle_mode(value: bool) -> void:
 
 func begin_menu(title: String, subtitle: String) -> void:
     overlay.show(); dashboard.hide(); touch.active=false; touch.clear(); touch.queue_redraw()
+    if is_instance_valid(version_label): version_label.hide()
     for child in menu_box.get_children(): menu_box.remove_child(child); child.queue_free()
     label(menu_box,"L E R O Y   /   OPEN CITY",15).modulate=Color("e5b66f")
     label(menu_box,title,36)
@@ -100,26 +103,18 @@ func begin_menu(title: String, subtitle: String) -> void:
 
 func show_home(career, in_race: bool = false) -> void:
     menu_page="home"
-    begin_menu("LEROY","THE CITY IS YOURS. DRIVE, EXPLORE, MAKE YOUR NAME.")
-    label(menu_box,"$%s     /     %s STARS     /     %s" % [career.credits,career.stars(),Catalog.VEHICLES[career.selected].name],18)
-    var modes := HBoxContainer.new(); menu_box.add_child(modes)
-    button(modes,"SINGLEPLAYER","single")
-    button(modes,"MULTIPLAYER  /  WI-FI","multiplayer")
-    label(menu_box,"CHARACTER SELECT  /  Choose who enters the city",18).modulate=Color("e5b66f")
-    var character_row := HBoxContainer.new(); menu_box.add_child(character_row)
-    button(character_row,"MALE  " + ("[SELECTED]" if selected_avatar.begins_with("m") else ""), "character",0)
-    button(character_row,"FEMALE  " + ("[SELECTED]" if selected_avatar.begins_with("f") else ""), "character",1)
-    button(menu_box,"PLAY  /  " + ("RESUME RACE" if in_race else "FREE ROAM"),"resume")
-    button(menu_box,"CITY ACTIVITIES  /  Optional challenges","career")
-    button(menu_box,"VEHICLES  /  Optional","vehicles")
-    
-    var row := HBoxContainer.new(); menu_box.add_child(row)
-    button(row,"SOUND: ON" if career.sound else "SOUND: OFF","sound")
-    button(row,"CITY MAP","map")
-    button(row,"TOUCH: ON" if mobile else "TOUCH: OFF","touch")
-    if not OS.has_feature("mobile"): button(row,"QUIT","quit")
-    label(menu_box,"EXPLORE THE CITY  •  VISIT HOME  •  RELAX  •  DRIVE WHEN YOU WANT",15)
-    label(menu_box,"TAP THE MINIMAP TO EXPAND THE CITY MAP",14).modulate=Color("99b4bd")
+    begin_menu("LEROY","MERIDIAN  /  OPEN CITY")
+    label(menu_box,"YOUR CITY. YOUR ROUTE.",15).modulate=Color("9fb8c1")
+    var modes := VBoxContainer.new(); menu_box.add_child(modes)
+    modes.add_theme_constant_override("separation",16)
+    var single := button(modes,"SINGLEPLAYER","single")
+    single.custom_minimum_size=Vector2(0,68)
+    single.add_theme_font_size_override("font_size",24)
+    var multi := button(modes,"MULTIPLAYER","multiplayer")
+    multi.custom_minimum_size=Vector2(0,68)
+    multi.add_theme_font_size_override("font_size",24)
+    label(menu_box,"EXPLORE MERIDIAN",13).modulate=Color("d4b98d")
+    if is_instance_valid(version_label): version_label.show()
     focus_first()
 
 func show_character_select(is_multiplayer: bool) -> void:
