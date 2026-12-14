@@ -18,6 +18,7 @@ var social_timer: float = 0.0
 var conversation: Array[String] = []
 var bed: Node3D
 var speech_label: Label3D
+var speech_label: Label3D
 
 func _ready() -> void:
     visual = Character.new()
@@ -139,6 +140,8 @@ func try_socialize(other: Node3D) -> bool:
 
 func receive_social() -> void:
     social_timer = maxf(social_timer, 3.0)
+    speech_label.text = ["Pretty good, thanks!", "I was just heading out.", "See you around!"][randi() % 3]
+    speech_label.visible = true
     speech_label.text = ["Pretty good, thanks!", "I was just heading out.", "See you around!"][randi() % 3]
     speech_label.visible = true
 
