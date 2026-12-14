@@ -19,6 +19,7 @@ var routine: String = ""
 var animation: AnimationPlayer
 var ground_speed: Dictionary = {}
 var current: String = ""
+var target_animation_rate: float = 1.0
 var crouching: bool = false
 var crouch_modifier: SkeletonModifier3D
 var punch_modifier: SkeletonModifier3D
@@ -76,16 +77,16 @@ func set_airborne(value: bool) -> void:
         jump_modifier.target_amount = 1.0 if value else 0.0
 
 func move(speed: float) -> void:
-    # The walk controller moves at 5.2 m/s and the run controller at 8 m/s.
+    # Cross-fade locomotion states and smooth playback-rate changes instead of snapping.
     var wanted: String = "idle" if speed < 0.15 else ("walk" if speed < 6.5 else "run")
     if crouching:
-        # Still: authored crouch clip. Moving: walk cycle folded by the crouch pose.
         wanted = "crouch" if speed < 0.15 else "walk"
-        crouch_modifier.amount = 0.0 if wanted == "crouch" else 1.0
+        crouch_modifier.amount = move_toward(crouch_modifier.amount, 0.0 if wanted == "crouch" else 1.0, get_process_delta_time() * 7.5)
     if wanted != current:
         current = wanted
-        animation.play(wanted, 0.25)
-    animation.speed_scale = 1.0 if wanted in ["idle", "crouch"] else clampf(speed / ground_speed.get(wanted, speed), 0.6, 1.8)
+        animation.play(wanted, 0.32 if wanted == "idle" or current == "idle" else 0.24)
+    target_animation_rate = 1.0 if wanted in ["idle", "crouch"] else clampf(speed / maxf(ground_speed.get(wanted, speed), 0.1), 0.72, 1.55)
+    animation.speed_scale = lerpf(animation.speed_scale, target_animation_rate, 1.0 - exp(-get_process_delta_time() * 8.0))
 
 func _clip(clip: String, skeleton: Skeleton3D) -> Animation:
     var cache: String = avatar + ":" + clip
