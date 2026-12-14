@@ -146,7 +146,7 @@ func build_interiors() -> void:
         room.set_meta("interior_room", true)
         room.set_meta("entrance_position", entry)
         interior_rooms.append(room)
-        var floor_mat := Models.pbr("wood", 2.5, Color("a7835f"))
+        var floor_mat := Models.pbr("bark", 2.5, Color("a7835f"))
         var wall_mat := Models.pbr("facade_plaster", 3.0, Color("d6c8b2"))
         var dark := Models.material(Color("343638"), 0.15)
         Models.solid(room, Vector3(0,-0.12,0), Vector3(10,0.24,12), floor_mat, true)
