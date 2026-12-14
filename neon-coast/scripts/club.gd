@@ -156,13 +156,13 @@ func _dance_floor() -> void:
     _block(Vector3(0, 6.2, 8), Vector3(20, 0.18, 0.18), Models.material(Color("80848c"), 0.9))
     _sign(Vector3(0, 4.6, 29.4), "VELVET TIDE", Color("7d5cff"), 110)
     _npc("m01", Vector3(0, 0.6, 26.2), 0.0, "m_dancing_cool")
-    _npc("female", Vector3(-6, 0.6, 23), 0.2, "f_dancing_affective", "red")
+    _npc("female", Vector3(-6, 0.6, 23), 0.2, "f_dancing_cool", "red")
     _npc("female", Vector3(6, 0.6, 23), -0.2, "f_dancing_cool", "emerald")
     var floor_crowd: Array = [
-        ["female", -6, 3, "f_dancing_neutral", "red"], ["f03", -3, 5, "f_dancing_cool", ""],
-        ["m02", -1.4, 5.6, "m_dancing_neutral", ""], ["f01", 3, 3.5, "f_dancing_affective", ""],
+        ["female", -6, 3, "f_dancing_neutral", "red"], ["f03", -3, 5, "f_dancing_cool", "emerald"],
+        ["m02", -1.4, 5.6, "m_dancing_neutral", ""], ["f01", 3, 3.5, "f_dancing_cool", "black"],
         ["m01", 4.4, 4.6, "m_dancing_cool", ""], ["female", 6, 10, "f_dancing_neutral", "black"],
-        ["f08", -5, 12, "f_dancing_neutral", ""], ["f03", 1, 14, "f_cheer_01", ""]]
+        ["f08", -5, 12, "f_dancing_neutral", "red"], ["f03", 1, 14, "f_cheer_01", "emerald"]]
     for i in floor_crowd.size():
         var d: Array = floor_crowd[i]
         _npc(d[0], Vector3(d[1], 0.08, d[2]), i * 2.2, d[3], d[4])
@@ -194,14 +194,14 @@ func _bar_and_tables() -> void:
         Models.cylinder(self, Vector3(-18.6, FLOOR + 0.4, z), 0.06, 0.8, Color("888888")).material_override = brass
         Models.cylinder(self, Vector3(-18.6, FLOOR + 0.83, z), 0.28, 0.1, Color("5b0d24"))
     _npc("m02", Vector3(-22.3, 0, 5), -PI / 2, "m_idle_neutral_01")
-    _npc("f08", Vector3(-22.3, 0, 11), -PI / 2, "f_gestic_talk_relaxed_01")
+    _npc("f08", Vector3(-22.3, 0, 11), -PI / 2, "f_gestic_talk_relaxed_01", "black")
     _npc("female", Vector3(-18.4, 0, 6), PI / 2, "f_drink_drinking", "black")
     _npc("m01", Vector3(-18.4, 0, 12), PI / 2, "m_drink_drinking")
     for data in [Vector2(-18, -2), Vector2(-12, -3), Vector2(-20, 20), Vector2(-14, 24), Vector2(-13, 17)]:
         Models.cylinder(self, Vector3(data.x, FLOOR + 0.55, data.y), 0.07, 1.1, Color("888888")).material_override = brass
         Models.cylinder(self, Vector3(data.x, FLOOR + 1.12, data.y), 0.6, 0.05, Color.WHITE).material_override = marble
         Models.cylinder(self, Vector3(data.x, FLOOR + 1.25, data.y), 0.05, 0.22, Color.WHITE, 0.08).material_override = _glow(Color("ffd593"), 1.5)
-    _npc("f01", Vector3(-12, 0, -2), 0.0, "f_drink_drinking")
+    _npc("f01", Vector3(-12, 0, -2), 0.0, "f_drink_drinking", "red")
     _npc("m02", Vector3(-12, 0, -4.1), PI, "m_gestic_talk_relaxed_01")
     _npc("f03", Vector3(-13, 0, 18.1), 0.0, "f_gestic_talk_relaxed_01")
     _light(Vector3(-21, 3.4, 8), Color("ffb45a"), 12.0, 1.6)
@@ -237,7 +237,7 @@ func _vip() -> void:
     _npc("m01", Vector3(16.2, 0.6, -1.0), PI / 2, "m_gestic_talk_relaxed_01", "black")
     _npc("f03", Vector3(22.0, 0.6, 1.0), -PI / 2, "f_gestic_talk_relaxed_01", "red")
     _npc("m02", Vector3(23.2, 0.6, -2.8), PI, "m_drink_drinking", "black")
-    _npc("female", Vector3(17, 0.6, 1.5), 2.0, "f_dancing_affective", "red")
+    _npc("female", Vector3(17, 0.6, 1.5), 2.0, "f_dancing_cool", "red")
     _npc("m01", Vector3(19.5, 0.6, 2), 0.6, "m_drink_drinking")
     _npc("f01", Vector3(22, 0.6, -2), -1.2, "f_gestic_talk_relaxed_01")
     _light(Vector3(19, 3.8, -0.5), Color("ffa64a"), 10.0, 1.5)
@@ -262,12 +262,12 @@ func _private_rooms() -> void:
         Models.cylinder(self, Vector3(21.4, FLOOR + 0.45, z + 1.7), 0.45, 0.06, Color("c79b4a"))
         _light(Vector3(20.5, 3.0, z), neon[i], 7.0, 1.6)
     _block(Vector3(21, 1.75, 26.5), Vector3(12, 3.5, 0.2), wall, true)
-    _npc("female", Vector3(19.5, 0, 9.5), PI / 2, "f_dancing_affective", "black")
+    _npc("female", Vector3(19.5, 0, 9.5), PI / 2, "f_dancing_cool", "black")
     _npc("m02", Vector3(23.2, 0, 11), PI / 2, "m_drink_drinking")
-    _npc("f03", Vector3(20.5, 0, 15.8), 0.0, "f_gestic_talk_relaxed_01")
+    _npc("f03", Vector3(20.5, 0, 15.8), 0.0, "f_gestic_talk_relaxed_01", "red")
     _npc("m01", Vector3(20.5, 0, 14.4), PI, "m_gestic_talk_relaxed_01")
     _npc("female", Vector3(19.5, 0, 23.2), PI / 2, "f_dancing_cool", "emerald")
-    _npc("f08", Vector3(22.5, 0, 24.6), PI / 2, "f_cheer_01")
+    _npc("f08", Vector3(22.5, 0, 24.6), PI / 2, "f_cheer_01", "black")
 
 func _hidden_entrance() -> void:
     # Street-level alley hardware is lifted back above the underground club shell.
