@@ -52,24 +52,18 @@ func _draw() -> void:
     var scale: float = 0.48 if expanded else 0.25
     draw_style_box(background(), Rect2(Vector2.ZERO, Vector2(side, side)))
     var origin: Vector3 = player.global_position if is_instance_valid(player) else Vector3.ZERO
-    var half_world: float = side / (2.0 * scale)
-    var first_x: int = floori((origin.x - half_world) / 80.0) - 1
-    var last_x: int = ceili((origin.x + half_world) / 80.0) + 1
-    var first_z: int = floori((origin.z - half_world) / 80.0) - 1
-    var last_z: int = ceili((origin.z + half_world) / 80.0) + 1
-
-    # Meridian uses 62 m blocks separated by 17 m streets on an 80 m grid.
-    for ix in range(first_x, last_x + 1):
-        for iz in range(first_z, last_z + 1):
+    # Meridian has six block rows/columns and seven streets, matching city.gd.
+    for ix in range(-3, 3):
+        for iz in range(-3, 3):
             var block_center := Vector2((ix * 80.0 + 40.0 - origin.x) * scale, (iz * 80.0 + 40.0 - origin.z) * scale) + Vector2.ONE * side * 0.5
             var block_rect := Rect2(block_center - Vector2.ONE * (31.0 * scale), Vector2.ONE * (62.0 * scale))
             draw_rect(block_rect, Color("263b3d"))
             draw_rect(block_rect, Color(0.46, 0.62, 0.56, 0.38), false, 1.0)
-    for ix in range(first_x, last_x + 1):
+    for ix in range(-3, 4):
         var road_x: float = side * 0.5 + (ix * 80.0 - origin.x) * scale
         draw_rect(Rect2(road_x - 8.5 * scale, 0, 17.0 * scale, side), Color("414b50"))
         draw_line(Vector2(road_x, 0), Vector2(road_x, side), Color(0.78, 0.79, 0.73, 0.22), 1.0)
-    for iz in range(first_z, last_z + 1):
+    for iz in range(-3, 4):
         var road_y: float = side * 0.5 + (iz * 80.0 - origin.z) * scale
         draw_rect(Rect2(0, road_y - 8.5 * scale, side, 17.0 * scale), Color("414b50"))
         draw_line(Vector2(0, road_y), Vector2(side, road_y), Color(0.78, 0.79, 0.73, 0.22), 1.0)
