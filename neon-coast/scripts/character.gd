@@ -83,8 +83,9 @@ func move(speed: float) -> void:
         wanted = "crouch" if speed < 0.15 else "walk"
         crouch_modifier.amount = move_toward(crouch_modifier.amount, 0.0 if wanted == "crouch" else 1.0, get_process_delta_time() * 7.5)
     if wanted != current:
+        var previous: String = current
         current = wanted
-        animation.play(wanted, 0.32 if wanted == "idle" or current == "idle" else 0.24)
+        animation.play(wanted, 0.32 if wanted == "idle" or previous == "idle" else 0.24)
     target_animation_rate = 1.0 if wanted in ["idle", "crouch"] else clampf(speed / maxf(ground_speed.get(wanted, speed), 0.1), 0.72, 1.55)
     animation.speed_scale = lerpf(animation.speed_scale, target_animation_rate, 1.0 - exp(-get_process_delta_time() * 8.0))
 
@@ -184,9 +185,19 @@ func _skin_material(label: String) -> StandardMaterial3D:
         mat.cull_mode = BaseMaterial3D.CULL_DISABLED
         if outfit.begins_with("leroy"): mat.albedo_color = Color(0.2, 0.18, 0.2)
     else:
-        mat.albedo_texture = load(DIR + "dress_%s.jpg" % outfit if outfit != "" and part == "body" else base + part + "_color.jpg")
-        mat.normal_enabled = true
-        mat.normal_texture = load(base + part + "_normal.png")
+        var custom_outfit_body: bool = outfit != "" and part == "body"
+        mat.albedo_texture = load(DIR + "dress_%s.jpg" % outfit if custom_outfit_body else base + part + "_color.jpg")
+        if custom_outfit_body:
+            # The imported body normal map belongs to the old shirt/jeans UV texture.
+            # Reusing it over bare skin makes the new skin areas look woven like fabric.
+            mat.normal_enabled = false
+            mat.roughness = 0.46
+            mat.subsurf_scatter_enabled = true
+            mat.subsurf_scatter_strength = 0.16
+            mat.subsurf_scatter_skin_mode = true
+        else:
+            mat.normal_enabled = true
+            mat.normal_texture = load(base + part + "_normal.png")
     if part == "head":
         mat.subsurf_scatter_enabled = true
         mat.subsurf_scatter_strength = 0.12
