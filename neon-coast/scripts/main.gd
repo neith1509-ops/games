@@ -27,7 +27,7 @@ var next_gate: int = 1
 var passed: int = 0
 var race_time: float = 0
 var countdown_time: float = 0
-var camera_mode: int = 0
+var camera_mode: int = 0\nvar camera_orbit_yaw: float = 0.0\nvar camera_orbit_pitch: float = 0.12
 var recovering: float = 0
 var finish_result: Dictionary = {}
 var test_mode: bool = false
@@ -56,7 +56,7 @@ func _ready() -> void:
     hud.show_home(career); get_tree().paused=true
 
 func configure_input() -> void:
-    var keys: Dictionary={"accelerate":[KEY_W,KEY_UP],"brake":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"handbrake":[KEY_SPACE],"boost":[KEY_SHIFT],"camera":[KEY_C],"reset":[KEY_R],"pause":[KEY_ESCAPE],"career":[KEY_E],"vehicle_toggle":[KEY_F]}
+    var keys: Dictionary={"accelerate":[KEY_W,KEY_UP],"brake":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"handbrake":[KEY_SPACE],"boost":[KEY_SHIFT],"camera":[KEY_C],"reset":[KEY_R],"pause":[KEY_ESCAPE],"career":[KEY_E],"vehicle_toggle":[KEY_F],"jump":[KEY_SPACE],"run":[KEY_SHIFT],"interact":[KEY_E],"slow":[KEY_CTRL]}
     for action in keys:
         if not InputMap.has_action(action): InputMap.add_action(action)
         for key in keys[action]:
@@ -101,7 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
         on_action("pause",-1)
     elif event.is_action_pressed("camera"): camera_mode=(camera_mode+1)%3
     elif event.is_action_pressed("reset"): recover_player()
-    elif event.is_action_pressed("vehicle_toggle"): toggle_vehicle_mode()
+    elif event.is_action_pressed("vehicle_toggle"): toggle_vehicle_mode()\n    elif event.is_action_pressed("interact"): toggle_vehicle_mode()\n    elif event is InputEventScreenDrag and hud.mobile and event.position.x > get_viewport_rect().size.x * 0.42:\n        camera_orbit_yaw = wrapf(camera_orbit_yaw - event.relative.x * 0.006, -PI, PI)\n        camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.003, -0.12, 0.42)
     elif event.is_action_pressed("career"):
         get_tree().paused=true; hud.show_career(career)
 
@@ -250,7 +250,7 @@ func _physics_process(delta: float) -> void:
     recovering=maxf(0,recovering-delta)
     if in_vehicle:
         player.throttle=Input.get_action_strength("accelerate")-Input.get_action_strength("brake")
-        player.steering=Input.get_axis("left","right"); player.handbrake=Input.is_action_pressed("handbrake"); player.boost=Input.is_action_pressed("boost")
+        player.steering=Input.get_axis("left","right"); player.handbrake=Input.is_action_pressed("handbrake") or Input.is_action_pressed("slow"); player.boost=Input.is_action_pressed("boost")
     else:
         player.throttle=0; player.steering=0; player.handbrake=false; player.boost=false
     for driver in traffic_ai: driver.step(delta)
@@ -287,16 +287,16 @@ func _process(delta: float) -> void:
     var forward: Vector3=-actor.global_transform.basis.z
     var actor_speed: float=absf(player.speed) if in_vehicle else 0.0
     var look: Vector3=actor.position+Vector3.UP*(1.3 if in_vehicle else 1.35)+forward*6
-    var target: Vector3=actor.position-forward*(9+actor_speed*0.045 if in_vehicle else 3.6)+Vector3.UP*(3.2 if in_vehicle else 2.1)
+    var distance: float = (6.2 + actor_speed * 0.018) if in_vehicle else 4.8\n    var height: float = 2.6 if in_vehicle else 2.25\n    var orbit_offset: Vector3 = actor.global_transform.basis * Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)\n    var target: Vector3 = actor.position + orbit_offset
     if camera_mode==1:
         target=actor.position+Vector3.UP*(1.62 if in_vehicle else 1.55)+forward*0.55; look=target+forward*40
     elif camera_mode==2:
-        target=actor.position-forward*4+Vector3.UP*20; look=actor.position+forward*7
+        target=actor.position-forward*4+Vector3.UP*20; look=actor.position+forward*1.4
     if camera_mode==0:
         var query:=PhysicsRayQueryParameters3D.create(actor.position+Vector3.UP*1.5,target,1)
         var hit: Dictionary=get_world_3d().direct_space_state.intersect_ray(query)
         if not hit.is_empty(): target=hit.position+hit.normal*0.4
     camera.position=target if camera_mode==1 else camera.position.lerp(target,1-exp(-delta*7))
     camera.look_at(look)
-    camera.fov=lerpf(camera.fov,77.0 if in_vehicle and player.boost_active else 68.0,delta*3)
+    camera.fov=lerpf(camera.fov,74.0 if in_vehicle and player.boost_active else 66.0,delta*3)
     if marker.visible: marker_ring.rotate_y(delta*0.3)
