@@ -124,13 +124,15 @@ func _ready() -> void:
 
 func build_cockpit_hands() -> void:
     cockpit_hands=Node3D.new(); cockpit_hands.name="CockpitHands"; camera.add_child(cockpit_hands)
+    # Keep the procedural forearms centred on the steering-wheel grip, not fixed to screen corners.
+    cockpit_hands.position=Vector3(0.0,-0.32,-0.82)
     var skin:=StandardMaterial3D.new(); skin.albedo_color=Color("b77f60"); skin.roughness=0.82
     var sleeve:=StandardMaterial3D.new(); sleeve.albedo_color=Color("263b42"); sleeve.roughness=0.9
     for side in [-1.0,1.0]:
         var arm:=MeshInstance3D.new(); var arm_mesh:=CapsuleMesh.new(); arm_mesh.radius=0.065; arm_mesh.height=0.52; arm.mesh=arm_mesh; arm.material_override=sleeve
-        cockpit_hands.add_child(arm); arm.position=Vector3(side*0.25,-0.34,-0.58); arm.rotation.z=side*0.48
+        cockpit_hands.add_child(arm); arm.position=Vector3(side*0.25,0.0,0.20); arm.rotation.z=side*0.48
         var hand:=MeshInstance3D.new(); var hand_mesh:=SphereMesh.new(); hand_mesh.radius=0.085; hand_mesh.height=0.13; hand.mesh=hand_mesh; hand.material_override=skin
-        cockpit_hands.add_child(hand); hand.position=Vector3(side*0.20,-0.27,-0.88)
+        cockpit_hands.add_child(hand); hand.position=Vector3(side*0.20,0.03,-0.06)
     cockpit_hands.visible=false
 
 func configure_input() -> void:
@@ -667,7 +669,10 @@ func _process(delta: float) -> void:
         if is_instance_valid(on_foot.body_root): on_foot.body_root.visible = not in_vehicle or camera_mode==0
         if is_instance_valid(player.model): player.model.visible=true
     if is_instance_valid(on_foot.body_root): on_foot.body_root.visible = not in_vehicle or camera_mode==0
-    if is_instance_valid(cockpit_hands): cockpit_hands.visible = camera_mode==1 and in_vehicle
+    if is_instance_valid(cockpit_hands):
+        cockpit_hands.visible = camera_mode==1 and in_vehicle
+        # Hands follow the steering wheel rotation while maintaining their grip.
+        cockpit_hands.rotation.z = -player.steering_visual * 0.34 if in_vehicle else 0.0
     if camera_mode==2 and in_vehicle:
         target=actor.position-forward*4+Vector3.UP*20; look=actor.position+forward*1.4
     elif not in_vehicle:

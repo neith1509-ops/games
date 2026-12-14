@@ -17,7 +17,6 @@ var lower: VBoxContainer
 var race_label: Label
 var hint: Label
 var countdown: Label
-var nitro: ProgressBar
 var map: Control
 var touch: Control
 var menu_page: String = "home"
@@ -30,6 +29,7 @@ var controls_row: HBoxContainer
 var reset_button: Button
 var menu_button: Button
 var hud_visible: bool = true
+var vehicle_mode: bool = false
 var version_label: Label
 var mobile: bool = OS.has_feature("mobile")
 var keypad_layer: Control
@@ -68,8 +68,6 @@ func _ready() -> void:
     vehicle_button.hide()
     lower = VBoxContainer.new(); dashboard.add_child(lower); lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); lower.offset_left=-260; lower.offset_top=-176 if not mobile else -370; lower.offset_right=-34; lower.offset_bottom=-36 if not mobile else -230; lower.custom_minimum_size=Vector2(226,140)
     speed_label=label(lower,"000",58)
-    label(lower,"KM/H     //     NITRO",14).modulate=Color("82aaa9")
-    nitro=ProgressBar.new(); lower.add_child(nitro); nitro.custom_minimum_size=Vector2(210,7); nitro.show_percentage=false
     hint=Label.new(); dashboard.add_child(hint); hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); hint.offset_left=-460; hint.offset_top=-45; hint.offset_right=460; hint.offset_bottom=-15; hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; hint.add_theme_font_size_override("font_size",14)
     countdown=Label.new(); dashboard.add_child(countdown); countdown.set_anchors_and_offsets_preset(Control.PRESET_CENTER); countdown.offset_left=-200; countdown.offset_top=-120; countdown.offset_right=200; countdown.offset_bottom=40; countdown.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; countdown.add_theme_font_size_override("font_size",70); countdown.modulate=Color("ffce90")
     touch=Touch.new(); root.add_child(touch); touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); touch.action_tapped.connect(func(action: String): action_requested.emit(action,-1))
@@ -245,7 +243,7 @@ func set_hud_visible(value: bool) -> void:
     if is_instance_valid(lower): lower.visible = value
     if is_instance_valid(hint): hint.visible = value
     if is_instance_valid(countdown): countdown.visible = value
-    if is_instance_valid(vehicle_button): vehicle_button.visible = value and vehicle_button.visible
+    if is_instance_valid(vehicle_button): vehicle_button.visible = value and vehicle_mode and not mobile
     if is_instance_valid(touch):
         touch.visible = value
         touch.active = value and mobile
@@ -359,7 +357,10 @@ func show_lan_status(message: String) -> void:
         button(menu_box,"BACK TO CHARACTER SELECT","single")
 
 func set_vehicle_mode(value: bool) -> void:
+    vehicle_mode = value
     if is_instance_valid(camera_button): camera_button.visible = value and hud_visible
     if is_instance_valid(toggle_button): toggle_button.visible = not value and hud_visible
+    # Desktop gets one clear exit control; mobile uses the touch EXIT button instead.
+    if is_instance_valid(vehicle_button): vehicle_button.visible = value and not mobile and hud_visible
     if is_instance_valid(touch): touch.set_vehicle_mode(value)
     if is_instance_valid(touch): touch.visible = hud_visible
