@@ -7,6 +7,9 @@ var run_speed: float = 8.0
 var jump_velocity: float = 7.2
 var turn_speed: float = 9.5
 var body_root: Node3D
+var body_collider: CollisionShape3D
+var body_capsule: CapsuleShape3D
+var crouched: bool = false
 var step_timer: float = 0.0
 signal jumped
 signal footstep
@@ -20,13 +23,13 @@ func _ready() -> void:
     floor_snap_length = 0.48
     floor_max_angle = deg_to_rad(52.0)
     safe_margin = 0.025
-    var collider := CollisionShape3D.new()
-    var capsule := CapsuleShape3D.new()
-    capsule.radius = 0.34
-    capsule.height = 1.72
-    collider.shape = capsule
-    collider.position.y = 0.88
-    add_child(collider)
+    body_collider = CollisionShape3D.new()
+    body_capsule = CapsuleShape3D.new()
+    body_capsule.radius = 0.34
+    body_capsule.height = 1.72
+    body_collider.shape = body_capsule
+    body_collider.position.y = 0.88
+    add_child(body_collider)
     _build_visual()
 
 func set_avatar(value: String) -> void:
@@ -47,8 +50,24 @@ func _build_visual() -> void:
     body_root.curvy = false
     add_child(body_root)
 
+func toggle_crouch() -> void:
+    if interaction_state != "":
+        return
+    crouched = not crouched
+    body_capsule.height = 1.12 if crouched else 1.72
+    body_collider.position.y = body_capsule.height * 0.5 + 0.02
+    if is_instance_valid(body_root):
+        body_root.set_crouch(1.0 if crouched else 0.0)
+    velocity.x = 0.0
+    velocity.z = 0.0
+
 func set_interaction(value: String) -> void:
     interaction_state = "" if interaction_state == value else value
+    if interaction_state != "" and crouched:
+        crouched = false
+        body_capsule.height = 1.72
+        body_collider.position.y = 0.88
+        if is_instance_valid(body_root): body_root.set_crouch(0.0)
     velocity = Vector3.ZERO
     if is_instance_valid(body_root):
         body_root.move(0.0)
