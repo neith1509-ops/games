@@ -234,22 +234,22 @@ static func on_road(pos: Vector3) -> bool:
 
 func build_interiors() -> void:
     var home_entries: Array[Dictionary] = [
-        {"name":"Maya","occupation":"Shop assistant","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-52),"district":"OLD QUARTER","position":Vector3(-52.0,0.0,-52.0),"locked":false},
-        {"name":"Daniel","occupation":"Cashier","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-52),"district":"OLD QUARTER","position":Vector3(-28.0,0.0,-50.0),"locked":true},
-        {"name":"Lia","occupation":"Ice cream server","workplace_name":"ICECREAM","workplace":Vector3(-120,0.2,108),"district":"SUNSET BEACH","position":Vector3(-55.0,0.0,30.0),"locked":false},
-        {"name":"Ravi","occupation":"Kitchen worker","workplace_name":"BURGER","workplace":Vector3(120,0.2,-52),"district":"SUNSET BEACH","position":Vector3(-28.0,0.0,30.0),"locked":true},
-        {"name":"Noah","occupation":"Executive assistant","workplace_name":"EXECUTIVE","workplace":Vector3(40,0.2,-52),"district":"DOWNTOWN","position":Vector3(75.0,0.0,-48.0),"locked":false},
-        {"name":"Asha","occupation":"Pharmacy assistant","workplace_name":"PHARMACY","workplace":Vector3(200,0.2,108),"district":"DOWNTOWN","position":Vector3(110.0,0.0,35.0),"locked":true},
-        {"name":"Imran","occupation":"Market stock clerk","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-52),"district":"PORT MERIDIAN","position":Vector3(125.0,0.0,105.0),"locked":false},
-        {"name":"Sara","occupation":"Pharmacy technician","workplace_name":"PHARMACY","workplace":Vector3(200,0.2,108),"district":"PORT MERIDIAN","position":Vector3(175.0,0.0,55.0),"locked":true},
-        {"name":"Elena","occupation":"Market cashier","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-52),"district":"OLD QUARTER","position":Vector3(-52.0,0.0,12.0),"locked":false},
-        {"name":"Mateo","occupation":"Restaurant cook","workplace_name":"BURGER","workplace":Vector3(120,0.2,-52),"district":"OLD QUARTER","position":Vector3(-18.0,0.0,12.0),"locked":true},
-        {"name":"Priya","occupation":"Ice cream server","workplace_name":"ICECREAM","workplace":Vector3(-120,0.2,108),"district":"SUNSET BEACH","position":Vector3(-220.0,0.0,-52.0),"locked":false},
-        {"name":"Lucas","occupation":"Restaurant server","workplace_name":"BURGER","workplace":Vector3(120,0.2,-52),"district":"SUNSET BEACH","position":Vector3(-180.0,0.0,35.0),"locked":true},
-        {"name":"Amara","occupation":"Office administrator","workplace_name":"EXECUTIVE","workplace":Vector3(40,0.2,-52),"district":"DOWNTOWN","position":Vector3(28.0,0.0,-55.0),"locked":false},
-        {"name":"Ethan","occupation":"Burger cook","workplace_name":"BURGER","workplace":Vector3(120,0.2,-52),"district":"DOWNTOWN","position":Vector3(105.0,0.0,-55.0),"locked":true},
-        {"name":"Nora","occupation":"Pharmacy clerk","workplace_name":"PHARMACY","workplace":Vector3(200,0.2,108),"district":"PORT MERIDIAN","position":Vector3(205.0,0.0,105.0),"locked":false},
-        {"name":"Andre","occupation":"Office security","workplace_name":"EXECUTIVE","workplace":Vector3(40,0.2,-52),"district":"PORT MERIDIAN","position":Vector3(150.0,0.0,175.0),"locked":true}
+        {"name":"Maya","occupation":"Shop assistant","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-42.5),"district":"OLD QUARTER","position":Vector3(-52.0,0.0,-52.0),"locked":false},
+        {"name":"Daniel","occupation":"Cashier","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-42.5),"district":"OLD QUARTER","position":Vector3(-28.0,0.0,-50.0),"locked":true},
+        {"name":"Lia","occupation":"Ice cream server","workplace_name":"ICECREAM","workplace":Vector3(-120,0.2,117.5),"district":"SUNSET BEACH","position":Vector3(-55.0,0.0,30.0),"locked":false},
+        {"name":"Ravi","occupation":"Kitchen worker","workplace_name":"BURGER","workplace":Vector3(120,0.2,-42.5),"district":"SUNSET BEACH","position":Vector3(-28.0,0.0,30.0),"locked":true},
+        {"name":"Noah","occupation":"Executive assistant","workplace_name":"EXECUTIVE","workplace":Vector3(40,0.2,-42.5),"district":"DOWNTOWN","position":Vector3(75.0,0.0,-48.0),"locked":false},
+        {"name":"Asha","occupation":"Pharmacy assistant","workplace_name":"PHARMACY","workplace":Vector3(200,0.2,117.5),"district":"DOWNTOWN","position":Vector3(110.0,0.0,35.0),"locked":true},
+        {"name":"Imran","occupation":"Market stock clerk","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-42.5),"district":"PORT MERIDIAN","position":Vector3(125.0,0.0,105.0),"locked":false},
+        {"name":"Sara","occupation":"Pharmacy technician","workplace_name":"PHARMACY","workplace":Vector3(200,0.2,117.5),"district":"PORT MERIDIAN","position":Vector3(175.0,0.0,55.0),"locked":true},
+        {"name":"Elena","occupation":"Market cashier","workplace_name":"MARKET","workplace":Vector3(-40,0.2,-42.5),"district":"OLD QUARTER","position":Vector3(-52.0,0.0,12.0),"locked":false},
+        {"name":"Mateo","occupation":"Restaurant cook","workplace_name":"BURGER","workplace":Vector3(120,0.2,-42.5),"district":"OLD QUARTER","position":Vector3(-18.0,0.0,12.0),"locked":true},
+        {"name":"Priya","occupation":"Ice cream server","workplace_name":"ICECREAM","workplace":Vector3(-120,0.2,117.5),"district":"SUNSET BEACH","position":Vector3(-220.0,0.0,-52.0),"locked":false},
+        {"name":"Lucas","occupation":"Restaurant server","workplace_name":"BURGER","workplace":Vector3(120,0.2,-42.5),"district":"SUNSET BEACH","position":Vector3(-180.0,0.0,35.0),"locked":true},
+        {"name":"Amara","occupation":"Office administrator","workplace_name":"EXECUTIVE","workplace":Vector3(40,0.2,-42.5),"district":"DOWNTOWN","position":Vector3(28.0,0.0,-55.0),"locked":false},
+        {"name":"Ethan","occupation":"Burger cook","workplace_name":"BURGER","workplace":Vector3(120,0.2,-42.5),"district":"DOWNTOWN","position":Vector3(105.0,0.0,-55.0),"locked":true},
+        {"name":"Nora","occupation":"Pharmacy clerk","workplace_name":"PHARMACY","workplace":Vector3(200,0.2,117.5),"district":"PORT MERIDIAN","position":Vector3(205.0,0.0,105.0),"locked":false},
+        {"name":"Andre","occupation":"Office security","workplace_name":"EXECUTIVE","workplace":Vector3(40,0.2,-42.5),"district":"PORT MERIDIAN","position":Vector3(150.0,0.0,175.0),"locked":true}
     ]
     for home_data in home_entries:
         var entry: Vector3 = home_data.position
