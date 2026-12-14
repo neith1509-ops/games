@@ -389,6 +389,9 @@ func interact_world() -> void:
     for room in city.interior_rooms:
         var entrance: Vector3 = room.get_meta("entrance_position")
         if on_foot.global_position.distance_to(entrance) <= 5.0:
+            if bool(room.get_meta("locked", false)):
+                hud.hint.text = "HOME LOCKED  /  THIS RESIDENT IS NOT RECEIVING VISITORS"
+                return
             outside_position = entrance + Vector3(0,0,2.0)
             active_interior = room
             room.visible = true
@@ -567,12 +570,17 @@ $%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars(
             hud.hint.text=("RESTING: %s  /  TAP USE TO STAND" % on_foot.interaction_state.to_upper()) if on_foot.interaction_state != "" else "TAP USE NEAR SOFA, BED OR BATHROOM  /  EXIT HOME"
         else:
             var near_door: bool = false
+            var locked_door: bool = false
             for room in city.interior_rooms:
                 var entrance: Vector3 = room.get_meta("entrance_position")
                 if on_foot.global_position.distance_to(entrance) <= 5.0:
                     near_door = true
+                    locked_door = bool(room.get_meta("locked", false))
                     break
-            hud.hint.text="TAP USE TO ENTER HOME" if near_door else "EXPLORE THE CITY  /  TAP USE AT HOME OR CAR"
+            if near_door and locked_door:
+                hud.hint.text = "HOME LOCKED  /  FIND AN OPEN RESIDENCE"
+            else:
+                hud.hint.text = "TAP USE TO ENTER HOME" if near_door else "EXPLORE THE CITY  /  TAP USE AT HOME OR CAR"
     hud.map.queue_redraw()
 
 func _process(delta: float) -> void:
