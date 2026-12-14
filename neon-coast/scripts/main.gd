@@ -33,7 +33,7 @@ var race_time: float = 0
 var countdown_time: float = 0
 var camera_mode: int = 0
 var camera_orbit_yaw: float = 0.0
-var camera_orbit_pitch: float = 0.12
+var camera_orbit_pitch: float = 0.06
 var selected_avatar: String = "m01"
 var recovering: float = 0
 var finish_result: Dictionary = {}
@@ -190,8 +190,6 @@ func on_action(action: String, index: int) -> void:
             hud.show_garage(career)
         "sound":
             career.sound=not career.sound; career.save_game(); apply_settings(); hud.show_home(career,active_event>=0)
-        "quality":
-            career.low_quality=not career.low_quality; career.save_game(); apply_settings(); hud.show_home(career,active_event>=0)
         "touch":
             hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0)
         "camera":
@@ -275,14 +273,14 @@ func set_vehicle_mode(value: bool) -> void:
 
 func apply_settings() -> void:
     var mobile_device: bool = OS.has_feature("mobile")
-    sunlight.shadow_enabled=not career.low_quality and not mobile_device
-    get_viewport().msaa_3d=Viewport.MSAA_DISABLED if career.low_quality or mobile_device else Viewport.MSAA_4X
+    sunlight.shadow_enabled=not mobile_device
+    get_viewport().msaa_3d=Viewport.MSAA_DISABLED if mobile_device else Viewport.MSAA_4X
     var world := get_node_or_null("WorldEnvironment") as WorldEnvironment
     if world != null and world.environment != null:
-        world.environment.ssao_enabled=not career.low_quality and not mobile_device
-        world.environment.ssil_enabled=not career.low_quality and not mobile_device
-        world.environment.ssr_enabled=not career.low_quality and not mobile_device
-        world.environment.glow_enabled=not career.low_quality and not mobile_device
+        world.environment.ssao_enabled=not mobile_device
+        world.environment.ssil_enabled=not mobile_device
+        world.environment.ssr_enabled=not mobile_device
+        world.environment.glow_enabled=true
     engine_audio.volume_db=-23 if career.sound else -80
     city.club.set_sound(career.sound)
 
@@ -420,13 +418,13 @@ func _process(delta: float) -> void:
     var actor: Node3D=player if in_vehicle else on_foot
     var forward: Vector3=-actor.global_transform.basis.z
     var actor_speed: float=absf(player.speed) if in_vehicle else 0.0
-    var look: Vector3=actor.position+Vector3.UP*(1.18 if in_vehicle else 1.12)
-    var distance: float = (4.7 + actor_speed * 0.010) if in_vehicle else 2.25
-    var height: float = 1.45 if in_vehicle else 1.12
+    var look: Vector3=actor.global_position+Vector3.UP*(1.42 if in_vehicle else 1.38)
+    var distance: float = (3.65 + actor_speed * 0.008) if in_vehicle else 1.58
+    var height: float = 1.95 if in_vehicle else 2.02
     var orbit_offset: Vector3 = Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)
     var target: Vector3 = actor.position + orbit_offset
     if camera_mode==1:
-        target=actor.position+Vector3.UP*(1.20 if in_vehicle else 1.52)+actor.global_transform.basis.x*(-0.34 if in_vehicle else 0.0)+forward*(0.18 if in_vehicle else 0.08)
+        target=actor.global_position+Vector3.UP*(1.28 if in_vehicle else 1.52)+actor.global_transform.basis.x*(-0.34 if in_vehicle else 0.0)+forward*(0.18 if in_vehicle else 0.08)
         var first_person_forward: Vector3 = forward.rotated(Vector3.UP,camera_orbit_yaw)
         look=target+first_person_forward*40+Vector3.UP*camera_orbit_pitch*22
         camera.fov=lerpf(camera.fov,74.0,delta*8)
