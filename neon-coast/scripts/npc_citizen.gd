@@ -16,6 +16,10 @@ var home_position: Vector3 = Vector3.ZERO
 var sleeping: bool = false
 var social_timer: float = 0.0
 var conversation: Array[String] = []
+var occupation: String = "Resident"
+var household_id: String = ""
+var sleep_start_hour: int = 22
+var wake_hour: int = 6
 var bed: Node3D
 var speech_label: Label3D
 
@@ -70,7 +74,7 @@ func _bed_part(pos: Vector3, size: Vector3, material: Material) -> void:
 
 func set_world_hour(hour: int) -> void:
     current_hour = hour
-    var should_sleep: bool = hour >= 22 or hour < 6
+    var should_sleep: bool = hour >= sleep_start_hour or hour < wake_hour
     if should_sleep != sleeping:
         sleeping = should_sleep
         idle_left = 0.0
@@ -152,7 +156,7 @@ func get_dialogue(hour: int) -> String:
     if hour >= 18 and hour < 22:
         return "%s: The day is winding down. I'll be home later." % resident_name
     if not conversation.is_empty():
-        return "%s: %s" % [resident_name, conversation[randi() % conversation.size()]]
+        return "%s (%s): %s" % [resident_name, occupation, conversation[randi() % conversation.size()]]
     if district_name == "OLD QUARTER":
         return "%s: The old quarter has some of the best little shops in town." % resident_name
     if district_name == "SUNSET BEACH":
