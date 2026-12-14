@@ -257,7 +257,9 @@ func toggle_vehicle_mode() -> void:
         if on_foot.global_position.distance_to(player.global_position)>5.5: return
         player.visible=true; player.enabled=true
         player.velocity=Vector3.ZERO; player.speed=0; player.throttle=0; player.steering=0
-        on_foot.enabled=false; on_foot.visible=false
+        on_foot.global_position=player.global_position+Vector3(0,0.48,0.15)
+        on_foot.rotation.y=player.rotation.y
+        on_foot.enabled=false; on_foot.visible=true
         in_vehicle=true
     hud.map.player=player if in_vehicle else on_foot
     hud.set_vehicle_mode(in_vehicle)
@@ -266,7 +268,11 @@ func toggle_vehicle_mode() -> void:
 func set_vehicle_mode(value: bool) -> void:
     in_vehicle=value
     player.visible=value; player.enabled=value
-    on_foot.visible=not value; on_foot.enabled=not value and active_event<0
+    if value:
+        on_foot.global_position=player.global_position+Vector3(0,0.48,0.15)
+        on_foot.rotation.y=player.rotation.y
+    on_foot.visible=true
+    on_foot.enabled=not value and active_event<0
     hud.map.player=player if value else on_foot
     hud.set_vehicle_mode(value)
     camera_mode=0
@@ -430,7 +436,7 @@ func _process(delta: float) -> void:
         camera.fov=lerpf(camera.fov,74.0,delta*8)
         # Keep the car mesh visible so the dashboard, cockpit and steering wheel remain visible.
     else:
-        if is_instance_valid(on_foot.body_root): on_foot.body_root.visible=true
+        if is_instance_valid(on_foot.body_root): on_foot.body_root.visible = not in_vehicle or camera_mode==0
         if is_instance_valid(player.model): player.model.visible=true
     if is_instance_valid(cockpit_hands): cockpit_hands.visible = camera_mode==1 and in_vehicle
     if camera_mode==2 and in_vehicle:
