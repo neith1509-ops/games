@@ -13,8 +13,10 @@ var interior_rooms: Array[Node3D] = []
 var interactables: Array[Dictionary] = []
 var stream_elapsed: float = 0.0
 var citizens: Array[Node3D] = []
+const DAY_LENGTH_SECONDS: float = 900.0 # 15 real minutes for one 24-hour game day.
+const GAME_MINUTES_PER_REAL_SECOND: float = 1440.0 / DAY_LENGTH_SECONDS
+var world_minutes: float = 9.0 * 60.0
 var world_hour: int = 9
-var clock_elapsed: float = 0.0
 
 func _ready() -> void:
     build()
@@ -282,10 +284,11 @@ func build_citizens() -> void:
         citizens.append(citizen)
 
 func _process(delta: float) -> void:
-    clock_elapsed += delta
-    if clock_elapsed >= 60.0:
-        clock_elapsed -= 60.0
-        world_hour = (world_hour + 1) % 24
+    # One authoritative city clock: 24 in-game hours pass in exactly 15 real minutes.
+    world_minutes = fposmod(world_minutes + delta * GAME_MINUTES_PER_REAL_SECOND, 1440.0)
+    var updated_hour: int = floori(world_minutes / 60.0)
+    if updated_hour != world_hour:
+        world_hour = updated_hour
         for citizen in citizens:
             if is_instance_valid(citizen):
                 citizen.set_world_hour(world_hour)
