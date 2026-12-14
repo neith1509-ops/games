@@ -30,13 +30,19 @@ func run() -> void:
     foot.queue_free()
     await process_frame
 
+    # Tree builder requires a 3D world node, not the SceneTree root Window.
+    var test_world := Node3D.new()
+    root.add_child(test_world)
     # Trees must block the player only at the trunk; foliage stays non-physical.
-    Models.tree(root, Vector3.ZERO, 6.0)
-    var tree_collider: StaticBody3D = root.find_child("TreeTrunkCollision", true, false) as StaticBody3D
+    Models.tree(test_world, Vector3.ZERO, 6.0)
+    var tree_collider: StaticBody3D = test_world.find_child("TreeTrunkCollision", true, false) as StaticBody3D
     check(tree_collider != null, "tree creates a dedicated trunk collider")
     if tree_collider != null:
         var trunk_shape := tree_collider.get_child(0) as CollisionShape3D
         check(trunk_shape != null and trunk_shape.shape is CylinderShape3D, "tree trunk collider uses a cylinder")
+
+    test_world.queue_free()
+    await process_frame
 
     for suffix in ["", ".bak", ".tmp"]:
         var absolute: String = ProjectSettings.globalize_path(save_path + suffix)
