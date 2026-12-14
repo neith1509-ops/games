@@ -70,7 +70,7 @@ func _ready() -> void:
     make_environment()
     city=City.new(); add_child(city)
     player=Vehicle.new(); player.is_player=true; add_child(player)
-    player.configure(career.selected,career.level(career.selected)); player.respawn(Vector3(-160,0,25),Vector3.FORWARD)
+    player.configure(career.selected,career.level(career.selected)); player.respawn(Vector3(-120,0,63),Vector3.FORWARD)
     player.visible=false; player.enabled=false
     on_foot=OnFoot.new(); add_child(on_foot); on_foot.set_avatar(selected_avatar)
     active_interior=city.interior_rooms[0]; active_interior.visible=true

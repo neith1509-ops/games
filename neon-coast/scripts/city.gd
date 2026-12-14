@@ -79,8 +79,12 @@ func build() -> void:
     make_sign(Vector3(-255,7,-80),"NEON COAST",Color("f8d39c"))
     make_sign(Vector3(105,12,-110),"MERIDIAN",Color("3dd3c6"))
     make_sign(Vector3(110,11,130),"PORT / 04",Color("f8d39c"))
-     # Vehicle parking area remains available without a large GARAGE sign.
-    Models.box(self,Vector3(-160,0.07,27),Vector3(13,0.08,9),Color("216e70"))
+     # Private parking shelter beside the first home. The vehicle is optional, not the starting state.
+    Models.solid(self,Vector3(-120,0.12,63),Vector3(8.5,0.24,12.5),Models.pbr("asphalt",3.0),true)
+    Models.solid(self,Vector3(-120,3.35,63),Vector3(8.8,0.3,12.8),Models.pbr("roof",3.0),true)
+    for x in [-4.0,4.0]:
+        for z in [57.0,69.0]: Models.solid(self,Vector3(-120+x,1.65,z),Vector3(0.3,3.3,0.3),Models.material(Color("353b3d"),0.55),true)
+    Models.solid(self,Vector3(-120,1.65,69.0),Vector3(8.2,3.3,0.25),Models.pbr("facade_plaster",2.0,Color("b6aa95")),true)
     Models.batch_static(self)
     build_interiors()
 

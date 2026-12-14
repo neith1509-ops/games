@@ -177,7 +177,7 @@ func show_result(event_name: String, result: Dictionary, elapsed: float, timed_o
     menu_page="results"; begin_menu("TIME LIMIT" if timed_out else "FINISH / P%s" % result.place,event_name)
     label(menu_box,"%02d:%05.2f     +$%s     +%s new stars" % [int(elapsed/60),fmod(elapsed,60),result.credits,result.stars],30)
     label(menu_box,"Keep racing to earn credits and improve your best star rating.",18)
-    button(menu_box,"NEXT EVENT / CAREER","career"); button(menu_box,"GARAGE","garage"); button(menu_box,"FREE ROAM","free"); focus_first()
+    button(menu_box,"NEXT CITY ACTIVITY","career"); button(menu_box,"RETURN TO CITY","free"); focus_first()
 
 func focus_first() -> void:
     for node in menu_box.get_children():
