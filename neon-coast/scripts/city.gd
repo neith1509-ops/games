@@ -272,7 +272,23 @@ func build_interiors() -> void:
         Models.solid(self, entry + Vector3(-0.72,1.15,0), Vector3(0.14,2.3,0.28), frame_mat)
         Models.solid(self, entry + Vector3(0.72,1.15,0), Vector3(0.14,2.3,0.28), frame_mat)
         Models.solid(self, entry + Vector3(0,2.28,0), Vector3(1.55,0.14,0.28), frame_mat)
-        Models.solid(self, entry + Vector3(0,1.12,-0.02), Vector3(1.25,2.12,0.12), door_mat)
+        # Hinged door with its own rotating collision body. The pivot sits at the left jamb.
+        var door_hinge := Node3D.new()
+        door_hinge.name = "DoorHinge_" + str(interior_rooms.size())
+        add_child(door_hinge)
+        door_hinge.position = entry + Vector3(-0.625, 0.0, -0.02)
+        var door_mesh := MeshInstance3D.new()
+        var door_box := BoxMesh.new(); door_box.size = Vector3(1.25, 2.12, 0.12)
+        door_mesh.mesh = door_box; door_mesh.material_override = door_mat
+        door_mesh.position = Vector3(0.625, 1.12, 0.0)
+        door_hinge.add_child(door_mesh)
+        var door_body := StaticBody3D.new(); door_body.collision_layer = 1; door_body.collision_mask = 0
+        var door_collision := CollisionShape3D.new(); var door_shape := BoxShape3D.new()
+        door_shape.size = Vector3(1.25, 2.12, 0.12); door_collision.shape = door_shape
+        door_collision.position = Vector3(0.625, 1.12, 0.0)
+        door_body.add_child(door_collision); door_hinge.add_child(door_body)
+        room.set_meta("door_hinge", door_hinge)
+        room.set_meta("door_open", false)
         var door_sign := Label3D.new(); add_child(door_sign)
         door_sign.position = entry + Vector3(0,2.75,0)
         door_sign.text = "HOME  /  LOCKED" if bool(home_data.locked) else "HOME  /  OPEN"; door_sign.font_size = 38; door_sign.pixel_size = 0.012
