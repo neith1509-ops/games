@@ -101,7 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
         on_action("pause",-1)
     elif event.is_action_pressed("camera"): camera_mode=(camera_mode+1)%3
     elif event.is_action_pressed("reset"): recover_player()
-    elif event.is_action_pressed("vehicle_toggle"): toggle_vehicle_mode()\n    elif event.is_action_pressed("interact"): toggle_vehicle_mode()\n    elif event is InputEventScreenDrag and hud.mobile and event.position.x > get_viewport_rect().size.x * 0.42:\n        camera_orbit_yaw = wrapf(camera_orbit_yaw - event.relative.x * 0.006, -PI, PI)\n        camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.003, -0.12, 0.42)
+    elif event.is_action_pressed("vehicle_toggle"): toggle_vehicle_mode()\n    elif event.is_action_pressed("interact"): toggle_vehicle_mode()\n    elif event is InputEventScreenDrag and hud.mobile and event.position.x > get_viewport_rect().size.x * 0.55 and event.position.y < get_viewport_rect().size.y * 0.68:\n        camera_orbit_yaw = wrapf(camera_orbit_yaw - event.relative.x * 0.006, -PI, PI)\n        camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.003, -0.12, 0.42)
     elif event.is_action_pressed("career"):
         get_tree().paused=true; hud.show_career(career)
 
