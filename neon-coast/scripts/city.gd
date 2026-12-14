@@ -170,22 +170,22 @@ static func on_road(pos: Vector3) -> bool:
 
 func build_interiors() -> void:
     var home_entries: Array[Dictionary] = [
-        {"name":"Maya","district":"OLD QUARTER","position":Vector3(-52.0,0.0,-52.0)},
-        {"name":"Daniel","district":"OLD QUARTER","position":Vector3(-28.0,0.0,-50.0)},
-        {"name":"Lia","district":"SUNSET BEACH","position":Vector3(-55.0,0.0,30.0)},
-        {"name":"Ravi","district":"SUNSET BEACH","position":Vector3(-28.0,0.0,30.0)},
-        {"name":"Noah","district":"DOWNTOWN","position":Vector3(75.0,0.0,-48.0)},
-        {"name":"Asha","district":"DOWNTOWN","position":Vector3(110.0,0.0,35.0)},
-        {"name":"Imran","district":"PORT MERIDIAN","position":Vector3(125.0,0.0,105.0)},
-        {"name":"Sara","district":"PORT MERIDIAN","position":Vector3(175.0,0.0,55.0)},
-        {"name":"Elena","district":"OLD QUARTER","position":Vector3(-52.0,0.0,12.0)},
-        {"name":"Mateo","district":"OLD QUARTER","position":Vector3(-18.0,0.0,12.0)},
-        {"name":"Priya","district":"SUNSET BEACH","position":Vector3(-220.0,0.0,-52.0)},
-        {"name":"Lucas","district":"SUNSET BEACH","position":Vector3(-180.0,0.0,35.0)},
-        {"name":"Amara","district":"DOWNTOWN","position":Vector3(28.0,0.0,-55.0)},
-        {"name":"Ethan","district":"DOWNTOWN","position":Vector3(105.0,0.0,-55.0)},
-        {"name":"Nora","district":"PORT MERIDIAN","position":Vector3(205.0,0.0,105.0)},
-        {"name":"Andre","district":"PORT MERIDIAN","position":Vector3(150.0,0.0,175.0)}
+        {"name":"Maya","district":"OLD QUARTER","position":Vector3(-52.0,0.0,-52.0),"locked":false},
+        {"name":"Daniel","district":"OLD QUARTER","position":Vector3(-28.0,0.0,-50.0),"locked":true},
+        {"name":"Lia","district":"SUNSET BEACH","position":Vector3(-55.0,0.0,30.0),"locked":false},
+        {"name":"Ravi","district":"SUNSET BEACH","position":Vector3(-28.0,0.0,30.0),"locked":true},
+        {"name":"Noah","district":"DOWNTOWN","position":Vector3(75.0,0.0,-48.0),"locked":false},
+        {"name":"Asha","district":"DOWNTOWN","position":Vector3(110.0,0.0,35.0),"locked":true},
+        {"name":"Imran","district":"PORT MERIDIAN","position":Vector3(125.0,0.0,105.0),"locked":false},
+        {"name":"Sara","district":"PORT MERIDIAN","position":Vector3(175.0,0.0,55.0),"locked":true},
+        {"name":"Elena","district":"OLD QUARTER","position":Vector3(-52.0,0.0,12.0),"locked":false},
+        {"name":"Mateo","district":"OLD QUARTER","position":Vector3(-18.0,0.0,12.0),"locked":true},
+        {"name":"Priya","district":"SUNSET BEACH","position":Vector3(-220.0,0.0,-52.0),"locked":false},
+        {"name":"Lucas","district":"SUNSET BEACH","position":Vector3(-180.0,0.0,35.0),"locked":true},
+        {"name":"Amara","district":"DOWNTOWN","position":Vector3(28.0,0.0,-55.0),"locked":false},
+        {"name":"Ethan","district":"DOWNTOWN","position":Vector3(105.0,0.0,-55.0),"locked":true},
+        {"name":"Nora","district":"PORT MERIDIAN","position":Vector3(205.0,0.0,105.0),"locked":false},
+        {"name":"Andre","district":"PORT MERIDIAN","position":Vector3(150.0,0.0,175.0),"locked":true}
     ]
     for home_data in home_entries:
         var entry: Vector3 = home_data.position
@@ -200,6 +200,7 @@ func build_interiors() -> void:
         room.set_meta("district_name", home_data.district)
         room.set_meta("resident_name", home_data.name)
         room.set_meta("household_id", "HOME_" + str(home_data.name).to_upper())
+        room.set_meta("locked", bool(home_data.locked))
         interior_rooms.append(room)
         # Visible front door and frame at each house entrance. The on-screen USE action opens it.
         var frame_mat := Models.material(Color("3c3028"), 0.1)
@@ -210,7 +211,7 @@ func build_interiors() -> void:
         Models.solid(self, entry + Vector3(0,1.12,-0.02), Vector3(1.25,2.12,0.12), door_mat)
         var door_sign := Label3D.new(); add_child(door_sign)
         door_sign.position = entry + Vector3(0,2.75,0)
-        door_sign.text = "HOME  /  USE"; door_sign.font_size = 38; door_sign.pixel_size = 0.012
+        door_sign.text = "HOME  /  LOCKED" if bool(home_data.locked) else "HOME  /  OPEN"; door_sign.font_size = 38; door_sign.pixel_size = 0.012
         door_sign.modulate = Color("f1d5a8"); door_sign.outline_size = 7
         var floor_mat := Models.pbr("bark", 2.5, Color("a7835f"))
         var wall_mat := Models.pbr("facade_plaster", 3.0, Color("d6c8b2"))
