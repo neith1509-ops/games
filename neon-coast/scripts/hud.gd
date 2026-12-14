@@ -1,5 +1,7 @@
 extends CanvasLayer
 signal action_requested(action: String, index: int)
+signal keypad_submitted(code: String, target: String)
+signal keypad_cancelled
 const Catalog = preload("res://scripts/catalog.gd")
 const Minimap = preload("res://scripts/minimap.gd")
 const Touch = preload("res://scripts/touch_controls.gd")
@@ -26,6 +28,10 @@ var lan_status: Label
 var camera_button: Button
 var version_label: Label
 var mobile: bool = OS.has_feature("mobile")
+var keypad_layer: Control
+var keypad_display: Label
+var keypad_target: String = ""
+var keypad_value: String = ""
 
 func _ready() -> void:
     process_mode=Node.PROCESS_MODE_ALWAYS
@@ -71,6 +77,115 @@ func _ready() -> void:
     var scroll := ScrollContainer.new(); panel.add_child(scroll); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
     menu_box=VBoxContainer.new(); scroll.add_child(menu_box); menu_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; menu_box.add_theme_constant_override("separation",12)
     version_label=Label.new(); overlay.add_child(version_label); version_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); version_label.offset_left=-190; version_label.offset_top=-34; version_label.offset_right=-18; version_label.offset_bottom=-12; version_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT; version_label.add_theme_font_size_override("font_size",12); version_label.modulate=Color("a8b0b2"); version_label.text="LEROY  v%s" % ProjectSettings.get_setting("application/config/version","1.0.0"); version_label.visible=false
+    keypad_layer = Control.new()
+    root.add_child(keypad_layer)
+    keypad_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    keypad_layer.hide()
+
+func show_keypad(target: String) -> void:
+    keypad_target = target
+    keypad_value = ""
+    overlay.hide()
+    dashboard.hide()
+    touch.active = false
+    touch.queue_redraw()
+    for child in keypad_layer.get_children():
+        keypad_layer.remove_child(child)
+        child.queue_free()
+    var shade := ColorRect.new()
+    keypad_layer.add_child(shade)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.color = Color(0.01, 0.025, 0.035, 0.82)
+    var panel := PanelContainer.new()
+    keypad_layer.add_child(panel)
+    panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    panel.offset_left = -190
+    panel.offset_top = -280
+    panel.offset_right = 190
+    panel.offset_bottom = 280
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("101c22")
+    style.border_color = Color("4bbaac")
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(16)
+    style.content_margin_left = 22
+    style.content_margin_right = 22
+    style.content_margin_top = 18
+    style.content_margin_bottom = 18
+    panel.add_theme_stylebox_override("panel", style)
+    var column := VBoxContainer.new()
+    panel.add_child(column)
+    column.add_theme_constant_override("separation", 10)
+    var heading := Label.new()
+    heading.text = "VELVET TIDE  /  " + ("VIP ACCESS" if target == "vip" else "HIDDEN ENTRANCE")
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 18)
+    column.add_child(heading)
+    keypad_display = Label.new()
+    keypad_display.text = "—  —  —  —"
+    keypad_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    keypad_display.add_theme_font_size_override("font_size", 30)
+    keypad_display.modulate = Color("76f5d1")
+    column.add_child(keypad_display)
+    var grid := GridContainer.new()
+    grid.columns = 3
+    grid.add_theme_constant_override("h_separation", 8)
+    grid.add_theme_constant_override("v_separation", 8)
+    column.add_child(grid)
+    for value in ["1","2","3","4","5","6","7","8","9","CLR","0","⌫"]:
+        var key := Button.new()
+        key.text = value
+        key.custom_minimum_size = Vector2(94, 54)
+        key.add_theme_font_size_override("font_size", 22)
+        grid.add_child(key)
+        key.pressed.connect(func(): _keypad_press(value))
+    var actions := HBoxContainer.new()
+    column.add_child(actions)
+    var enter := Button.new()
+    enter.text = "CONFIRM"
+    enter.custom_minimum_size = Vector2(170, 48)
+    actions.add_child(enter)
+    enter.pressed.connect(_submit_keypad)
+    var cancel := Button.new()
+    cancel.text = "CANCEL"
+    cancel.custom_minimum_size = Vector2(120, 48)
+    actions.add_child(cancel)
+    cancel.pressed.connect(func(): keypad_cancelled.emit())
+    keypad_layer.show()
+
+func _keypad_press(value: String) -> void:
+    if value == "CLR":
+        keypad_value = ""
+    elif value == "⌫":
+        keypad_value = keypad_value.left(maxi(0, keypad_value.length() - 1))
+    elif keypad_value.length() < 4 and value.is_valid_int():
+        keypad_value += value
+    if is_instance_valid(keypad_display):
+        keypad_display.text = " ".join(keypad_value.split("")) if not keypad_value.is_empty() else "—  —  —  —"
+
+func keypad_press_digit(value: String) -> void:
+    _keypad_press(value)
+
+func keypad_backspace() -> void:
+    _keypad_press("⌫")
+
+func keypad_clear() -> void:
+    _keypad_press("CLR")
+
+func submit_keypad() -> void:
+    _submit_keypad()
+
+func _submit_keypad() -> void:
+    if keypad_value.length() == 4:
+        keypad_submitted.emit(keypad_value, keypad_target)
+
+func close_keypad() -> void:
+    keypad_layer.hide()
+    dashboard.show()
+    touch.active = mobile
+    touch.queue_redraw()
+    keypad_target = ""
+    keypad_value = ""
 
 func label(parent: Node, text: String, font_size: int = 18) -> Label:
     var node := Label.new(); parent.add_child(node); node.text=text; node.add_theme_font_size_override("font_size",font_size)
