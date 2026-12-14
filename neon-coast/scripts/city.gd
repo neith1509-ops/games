@@ -2,6 +2,7 @@ extends Node3D
 const Models = preload("res://scripts/models.gd")
 const Catalog = preload("res://scripts/catalog.gd")
 const Club = preload("res://scripts/club.gd")
+const Citizen = preload("res://scripts/npc_citizen.gd")
 var club: Node3D
 const SPACING: float = 80.0
 const LIMIT: float = 280.0
@@ -11,6 +12,9 @@ var interior_entries: Array[Vector3] = []
 var interior_rooms: Array[Node3D] = []
 var interactables: Array[Dictionary] = []
 var stream_elapsed: float = 0.0
+var citizens: Array[Node3D] = []
+var world_hour: int = 9
+var clock_elapsed: float = 0.0
 
 func _ready() -> void:
     build()
@@ -87,6 +91,7 @@ func build() -> void:
     Models.solid(self,Vector3(-120,1.65,69.0),Vector3(8.2,3.3,0.25),Models.pbr("facade_plaster",2.0,Color("b6aa95")),true)
     Models.batch_static(self)
     build_interiors()
+    build_citizens()
 
 func market(block: Node3D) -> void:
     var wall := Models.pbr("facade_plaster",2.0,Color("d7c5a7"))
@@ -229,6 +234,34 @@ func build_interiors() -> void:
         interactables.append({"room":room,"position":Vector3(3.45,0.0,-1.5),"action":"bed"})
         interactables.append({"room":room,"position":Vector3(-3.55,0.0,-4.45),"action":"bathroom"})
 
+
+func build_citizens() -> void:
+    var residents: Array[Dictionary] = [
+        {"name":"Maya","avatar":"f01","district":"OLD QUARTER","route":[Vector3(-52,0.2,-52),Vector3(-45,0.2,-52),Vector3(-45,0.2,-43),Vector3(-52,0.2,-43)]},
+        {"name":"Daniel","avatar":"m01","district":"OLD QUARTER","route":[Vector3(-28,0.2,-50),Vector3(-22,0.2,-50),Vector3(-22,0.2,-42),Vector3(-28,0.2,-42)]},
+        {"name":"Lia","avatar":"f03","district":"SUNSET BEACH","route":[Vector3(-55,0.2,30),Vector3(-47,0.2,30),Vector3(-47,0.2,49),Vector3(-55,0.2,49)]},
+        {"name":"Ravi","avatar":"m02","district":"SUNSET BEACH","route":[Vector3(-28,0.2,30),Vector3(-20,0.2,30),Vector3(-20,0.2,48),Vector3(-28,0.2,48)]},
+        {"name":"Noah","avatar":"m01","district":"DOWNTOWN","route":[Vector3(75,0.2,-48),Vector3(84,0.2,-48),Vector3(84,0.2,-38),Vector3(75,0.2,-38)]},
+        {"name":"Asha","avatar":"f01","district":"DOWNTOWN","route":[Vector3(110,0.2,35),Vector3(120,0.2,35),Vector3(120,0.2,45),Vector3(110,0.2,45)]},
+        {"name":"Imran","avatar":"m02","district":"PORT MERIDIAN","route":[Vector3(125,0.2,105),Vector3(135,0.2,105),Vector3(135,0.2,115),Vector3(125,0.2,115)]},
+        {"name":"Sara","avatar":"f03","district":"PORT MERIDIAN","route":[Vector3(175,0.2,55),Vector3(185,0.2,55),Vector3(185,0.2,65),Vector3(175,0.2,65)]}
+    ]
+    for data in residents:
+        var citizen = Citizen.new()
+        citizen.resident_name = data.name
+        citizen.avatar_id = data.avatar
+        citizen.district_name = data.district
+        citizen.route.assign(data.route)
+        add_child(citizen)
+        citizen.global_position = data.route[0]
+        citizens.append(citizen)
+
+func _process(delta: float) -> void:
+    clock_elapsed += delta
+    if clock_elapsed >= 60.0:
+        clock_elapsed -= 60.0
+        world_hour = (world_hour + 1) % 24
+
 func update_streaming(center: Vector3) -> void:
     stream_elapsed += get_process_delta_time()
     var mobile_device: bool = OS.has_feature("mobile")
@@ -238,3 +271,6 @@ func update_streaming(center: Vector3) -> void:
     for block in modules:
         var distance: float = Vector2(block.global_position.x-center.x, block.global_position.z-center.z).length()
         block.visible = distance < (165.0 if mobile_device else 235.0)
+    for citizen in citizens:
+        var resident_distance: float = Vector2(citizen.global_position.x-center.x, citizen.global_position.z-center.z).length()
+        citizen.set_active(resident_distance < (115.0 if mobile_device else 165.0))
