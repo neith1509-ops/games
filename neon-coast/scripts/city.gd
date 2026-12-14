@@ -97,7 +97,7 @@ func market(block: Node3D) -> void:
     Models.solid(block,Vector3(0,2.0,-7.9),Vector3(2.0,4.0,0.12),trim,true)
     Models.solid(block,Vector3(0,2.0,-8.0),Vector3(1.45,3.3,0.06),glass)
     Models.solid(block,Vector3(0,5.0,-8.2),Vector3(17.5,0.35,1.4),Models.material(Color("8e365c")))
-    make_sign(Vector3(0,6.3,-8.3),"MERCADINHO",Color("ffe3a6"))
+    var sign := Label3D.new(); block.add_child(sign); sign.position=Vector3(0,6.3,-8.3); sign.text="MERCADINHO"; sign.font_size=74; sign.pixel_size=0.02; sign.modulate=Color("ffe3a6"); sign.outline_size=12; sign.visibility_range_end=190
     Models.solid(block,Vector3(0,0.18,-11.0),Vector3(8,0.3,5),Models.pbr("sidewalk",2.0),true)
 
 func furnish(block: Node3D) -> void:

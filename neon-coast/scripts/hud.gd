@@ -155,7 +155,7 @@ func show_garage(career) -> void:
     menu_page="garage"; begin_menu("GARAGE / BUILD YOUR RIDE","$%s   •   %s stars   •   Upgrades improve speed, acceleration, and grip." % [career.credits,career.stars()])
     for i in Catalog.VEHICLES.size():
         var car: Dictionary=Catalog.VEHICLES[i]
-        var text: String="%s     %s km/h     " % [car.name,int(car.speed*3.6)]
+        var text: String="%s     %s km/h     " % [car.name,int(minf(car.speed,33.0)*3.6)]
         text+="[SELECTED]" if career.selected==i else ("SELECT" if i in career.owned else "$%s / %s stars" % [car.price,car.stars])
         button(menu_box,text,"buy",i,i not in career.owned and (career.credits<car.price or career.stars()<car.stars))
     var level: int=career.level(career.selected)
