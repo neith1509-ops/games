@@ -18,7 +18,7 @@ func layout() -> void:
         "brake": Rect2(v.x-214, v.y-116, 82, 78),
         "accelerate": Rect2(v.x-122, v.y-150, 100, 112),
         "handbrake": Rect2(v.x-214, v.y-206, 82, 76),
-        "boost": Rect2(v.x-122, v.y-252, 100, 78),
+        "camera": Rect2(v.x-310, v.y-276, 78, 72),
         "jump": Rect2(v.x-310, v.y-112, 78, 72),
         "run": Rect2(v.x-310, v.y-194, 78, 72),
         "interact": Rect2(v.x-310, v.y-276, 78, 72)
@@ -38,7 +38,11 @@ func _input(event: InputEvent) -> void:
                 for action in zones:
                     if zones[action].has_point(event.position):
                         fingers[event.index] = action
-                        Input.action_press(action)
+                        if action == "camera":
+                            var main := get_tree().current_scene
+                            if main != null and main.has_method("on_action"): main.on_action("camera",-1)
+                        else:
+                            Input.action_press(action)
                         get_viewport().set_input_as_handled()
                         break
         else:
@@ -89,7 +93,7 @@ func _draw() -> void:
     draw_circle(joystick_center + joystick_value * joystick_radius, 27, Color(0.72,0.76,0.68,0.68))
     var labels: Dictionary = {
         "brake":"BRAKE", "accelerate":"GAS", "handbrake":"DRIFT",
-        "boost":"NITRO", "jump":"JUMP", "run":"RUN", "interact":"ENTER"
+        "camera":"CAM", "jump":"JUMP", "run":"RUN", "interact":"ENTER"
     }
     for action in zones:
         var rect: Rect2 = zones[action]

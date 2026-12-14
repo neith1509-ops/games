@@ -31,7 +31,7 @@ func _ready() -> void:
 func configure(index: int, upgrade: int = 0, tint: Color = Color.TRANSPARENT) -> void:
     car_index = clampi(index,0,2)
     var data: Dictionary = Catalog.VEHICLES[car_index]
-    max_speed = data.speed + upgrade*3.5; acceleration = data.accel+upgrade*1.8; grip = data.grip+upgrade*0.45
+    max_speed = minf(data.speed + upgrade*2.0, 33.0); acceleration = minf(data.accel + upgrade*0.8, 12.5); grip = data.grip+upgrade*0.35
     if is_instance_valid(model):
         remove_child(model); model.queue_free()
     var visual: Dictionary = Models.car(self,data.color if tint==Color.TRANSPARENT else tint,car_index)
@@ -54,15 +54,12 @@ func _physics_process(delta: float) -> void:
     var current_grip: float = grip*(0.24 if handbrake else 1.0)*(1.0 if road else 0.6)
     var engine: float = throttle*acceleration
     if throttle*speed < -0.5: engine *= 2.3
-    boost_active = boost and throttle>0 and nitro>0.03 and is_player
-    if boost_active:
-        engine += 19; nitro = maxf(0,nitro-delta*0.23)
-    else: nitro = minf(1,nitro+delta*0.09)
+    boost_active = false)
     speed = move_toward(speed,0,delta*(1.6+absf(speed)*0.027+(16.0 if handbrake else 0.0)))
     speed += engine*delta
-    var cap: float = max_speed*(1.24 if boost_active else 1.0)*(1.0 if road else 0.53)
+    var cap: float = max_speed*(1.0 if road else 0.48)
     if absf(speed)>cap: speed = move_toward(speed,signf(speed)*cap,delta*30)
-    speed = clampf(speed,-12,max_speed*1.24)
+    speed = clampf(speed,-9,max_speed)
     var steering_rate: float = 1.6/(1+absf(speed)*0.035)
     rotation.y -= steering*steering_rate*clampf(speed/9,-1,1)*delta*(1.45 if handbrake else 1.0)
     forward = -global_transform.basis.z; lateral = global_transform.basis.x
@@ -73,9 +70,14 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
     travel += absf(speed)*delta
     steering_visual = lerpf(steering_visual,steering,minf(1,delta*9))
-    model.rotation.z = lerpf(model.rotation.z,-steering_visual*speed*0.0018,minf(1,delta*6))
+    var lateral_load: float = clampf(side_speed * 0.018,-0.12,0.12)
+    var accel_load: float = clampf((engine / maxf(acceleration,1.0))*0.055,-0.08,0.08)
+    model.rotation.z = lerpf(model.rotation.z,-steering_visual*clampf(speed/18.0,-1.0,1.0)*0.075-lateral_load,minf(1,delta*4.5))
+    model.rotation.x = lerpf(model.rotation.x,accel_load,minf(1,delta*3.8))
+    model.position.y = lerpf(model.position.y,0.045+absf(side_speed)*0.006+absf(speed)*0.0007,minf(1,delta*5.0))
     for i in wheels.size():
         wheels[i].rotation.y = -steering_visual*0.4 if i<2 else 0
+        wheels[i].position.y = lerpf(wheels[i].position.y, -0.04 + sin(travel*1.6 + float(i%2)*PI)*0.012,minf(1,delta*7.0))
         # Spin the tire/rim assembly around its local axle, leaving steering independent.
         for part in wheels[i].get_children():
             if not part.has_meta("fixed"): part.rotation.x -= speed*delta/0.36

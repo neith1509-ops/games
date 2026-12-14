@@ -37,6 +37,27 @@ var recovering: float = 0
 var finish_result: Dictionary = {}
 var test_mode: bool = false
 
+func start_lan_host() -> void:
+    var peer := ENetMultiplayerPeer.new()
+    var error: Error = peer.create_server(2456, 8)
+    if error == OK:
+        multiplayer.multiplayer_peer = peer
+        hud.show_lan_status("HOSTING ON WI-FI  /  PORT 2456")
+    else:
+        hud.show_lan_status("COULD NOT HOST  /  ERROR %s" % error)
+
+func join_lan(address: String) -> void:
+    if address.strip_edges().is_empty():
+        hud.show_lan_status("ENTER THE HOST DEVICE IP ADDRESS")
+        return
+    var peer := ENetMultiplayerPeer.new()
+    var error: Error = peer.create_client(address.strip_edges(), 2456)
+    if error == OK:
+        multiplayer.multiplayer_peer = peer
+        hud.show_lan_status("CONNECTING TO %s" % address)
+    else:
+        hud.show_lan_status("CONNECTION ERROR %s" % error)
+
 func _ready() -> void:
     test_mode = "--test-mode" in OS.get_cmdline_user_args()
     configure_input()
@@ -56,19 +77,20 @@ func _ready() -> void:
     make_marker()
     hud=HUD.new(); add_child(hud); hud.action_requested.connect(on_action)
     hud.map.player=player; hud.map.traffic=traffic
+    hud.map.landmarks = [{"name":"VELVET TIDE CLUB","position":Vector3(40,0,40),"color":Color("ff55ad")},{"name":"MERCADINHO","position":Vector3(-40,0,-40),"color":Color("f3c66e")}]
     engine_audio=EngineAudio.new(); engine_audio.car=player; add_child(engine_audio)
     apply_settings()
     hud.show_home(career); get_tree().paused=true
 
 func configure_input() -> void:
-    var keys: Dictionary={"accelerate":[KEY_W,KEY_UP],"brake":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"handbrake":[KEY_SPACE],"boost":[KEY_SHIFT],"camera":[KEY_C],"reset":[KEY_R],"pause":[KEY_ESCAPE],"career":[KEY_E],"vehicle_toggle":[KEY_F],"jump":[KEY_Q],"run":[KEY_ALT],"interact":[KEY_G],"slow":[KEY_CTRL]}
+    var keys: Dictionary={"accelerate":[KEY_W,KEY_UP],"brake":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"handbrake":[KEY_SPACE],"run":[KEY_SHIFT,KEY_ALT],"camera":[KEY_C],"reset":[KEY_R],"pause":[KEY_ESCAPE],"career":[KEY_E],"vehicle_toggle":[KEY_F],"jump":[KEY_Q],"interact":[KEY_G],"slow":[KEY_CTRL]}
     for action in keys:
         if not InputMap.has_action(action): InputMap.add_action(action)
         for key in keys[action]:
             var event:=InputEventKey.new(); event.physical_keycode=key; InputMap.action_add_event(action,event)
     for entry in [["left",JOY_AXIS_LEFT_X,-1.0],["right",JOY_AXIS_LEFT_X,1.0],["accelerate",JOY_AXIS_TRIGGER_RIGHT,1.0],["brake",JOY_AXIS_TRIGGER_LEFT,1.0]]:
         var motion:=InputEventJoypadMotion.new(); motion.axis=entry[1]; motion.axis_value=entry[2]; InputMap.action_add_event(entry[0],motion)
-    for entry in [["handbrake",JOY_BUTTON_A],["boost",JOY_BUTTON_B],["camera",JOY_BUTTON_Y],["reset",JOY_BUTTON_X],["pause",JOY_BUTTON_START]]:
+    for entry in [["handbrake",JOY_BUTTON_A],["camera",JOY_BUTTON_Y],["reset",JOY_BUTTON_X],["pause",JOY_BUTTON_START]]:
         var button:=InputEventJoypadButton.new(); button.button_index=entry[1]; InputMap.action_add_event(entry[0],button)
 
 func make_environment() -> void:
@@ -146,6 +168,14 @@ func on_action(action: String, index: int) -> void:
         "touch":
             hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0)
         "camera": camera_mode=(camera_mode+1)%3
+        "single":
+            hud.show_home(career,active_event>=0)
+        "multiplayer":
+            hud.show_lan_menu()
+        "host_lan":
+            start_lan_host()
+        "join_lan":
+            join_lan(hud.get_lan_address())
         "reset": recover_player()
         "vehicle_toggle": interact_world()
         "quit": get_tree().quit()
@@ -192,8 +222,15 @@ func set_vehicle_mode(value: bool) -> void:
     hud.map.player=player if value else on_foot
 
 func apply_settings() -> void:
-    sunlight.shadow_enabled=not career.low_quality
-    get_viewport().msaa_3d=Viewport.MSAA_DISABLED if career.low_quality else Viewport.MSAA_4X
+    var mobile_device: bool = OS.has_feature("mobile")
+    sunlight.shadow_enabled=not career.low_quality and not mobile_device
+    get_viewport().msaa_3d=Viewport.MSAA_DISABLED if career.low_quality or mobile_device else Viewport.MSAA_4X
+    var world := get_node_or_null("WorldEnvironment") as WorldEnvironment
+    if world != null and world.environment != null:
+        world.environment.ssao_enabled=not career.low_quality and not mobile_device
+        world.environment.ssil_enabled=not career.low_quality and not mobile_device
+        world.environment.ssr_enabled=not career.low_quality and not mobile_device
+        world.environment.glow_enabled=not career.low_quality and not mobile_device
     engine_audio.volume_db=-23 if career.sound else -80
     city.club.set_sound(career.sound)
 
@@ -298,7 +335,6 @@ func _physics_process(delta: float) -> void:
 
 func update_hud() -> void:
     hud.speed_label.text="%03d" % int(absf(player.speed)*3.6) if in_vehicle else "WALK"
-    hud.nitro.value=player.nitro*100
     hud.stats.text="%s
 $%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars()]
     if active_event>=0:
@@ -308,7 +344,7 @@ $%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars(
         hud.hint.text="FOLLOW THE GOLD RINGS  /  R: recover (+3 seconds)"
     else:
         hud.race_label.text="FREE ROAM / MERIDIAN"
-        hud.hint.text="E: career    C: camera    Shift: nitro    Space: drift    Esc: menu" if not hud.mobile else "MENU: career, garage & settings"
+        hud.hint.text="C: camera    Shift: run    Space: handbrake    Esc: menu" if not hud.mobile else "CAMERA: first person / third person"
     hud.map.queue_redraw()
 
 func _process(delta: float) -> void:
@@ -322,8 +358,15 @@ func _process(delta: float) -> void:
     var orbit_offset: Vector3 = Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)
     var target: Vector3 = actor.position + orbit_offset
     if camera_mode==1:
-        target=actor.position+Vector3.UP*(1.62 if in_vehicle else 1.55)+forward*0.55; look=target+forward*40
-    elif camera_mode==2:
+        target=actor.position+Vector3.UP*(1.48 if in_vehicle else 1.58)+forward*(0.18 if in_vehicle else 0.08)
+        look=target+forward*40
+        camera.fov=lerpf(camera.fov,76.0,delta*8)
+        if not in_vehicle and is_instance_valid(on_foot.body_root): on_foot.body_root.visible=false
+        if in_vehicle and is_instance_valid(player.model): player.model.visible=false
+    else:
+        if is_instance_valid(on_foot.body_root): on_foot.body_root.visible=true
+        if is_instance_valid(player.model): player.model.visible=true
+    if camera_mode==2:
         target=actor.position-forward*4+Vector3.UP*20; look=actor.position+forward*1.4
     if camera_mode==0:
         var query:=PhysicsRayQueryParameters3D.create(actor.position+Vector3.UP*1.5,target,1)
@@ -332,5 +375,5 @@ func _process(delta: float) -> void:
     camera.position=target if camera_mode==1 else camera.position.lerp(target,1-exp(-delta*7))
     camera.look_at(look)
     city.update_streaming(actor.global_position)
-    camera.fov=lerpf(camera.fov,74.0 if in_vehicle and player.boost_active else 66.0,delta*3)
+    if camera_mode != 1: camera.fov=lerpf(camera.fov,66.0,delta*3)
     if marker.visible: marker_ring.rotate_y(delta*0.3)
