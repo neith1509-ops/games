@@ -21,7 +21,12 @@ func _ready() -> void:
 
 func build() -> void:
     var rng := RandomNumberGenerator.new(); rng.seed = 2049
-    Models.solid(self,Vector3(0,-0.5,0),Vector3(620,1,620),Models.pbr("grass",7.0),true)
+    # Leave a 64 m service void around the underground club instead of placing a solid ground slab over it.
+    var grass := Models.pbr("grass",7.0)
+    Models.solid(self,Vector3(-151,-0.5,0),Vector3(318,1,620),grass,true)
+    Models.solid(self,Vector3(191,-0.5,0),Vector3(238,1,620),grass,true)
+    Models.solid(self,Vector3(40,-0.5,-151),Vector3(64,1,318),grass,true)
+    Models.solid(self,Vector3(40,-0.5,191),Vector3(64,1,238),grass,true)
     Models.solid(self,Vector3(-400,-1.2,0),Vector3(200,1,1000),water())
     Models.solid(self,Vector3(-292,-0.05,0),Vector3(36,0.12,580),Models.pbr("sand",5.0))
     # Roads are shared seams. Blocks are independent reusable modules.
@@ -44,8 +49,9 @@ func build() -> void:
         for iz in range(-3,3):
             var block := Node3D.new(); block.name = "Block_%s_%s" % [ix+3,iz+3]
             add_child(block); block.position = Vector3(ix*80+40,0,iz*80+40); modules.append(block)
-            Models.solid(block,Vector3(0,0.12,0),Vector3(62,0.35,62),Models.pbr("sidewalk",4.0),true)
             var has_club: bool = ix==0 and iz==0
+            if not has_club:
+                Models.solid(block,Vector3(0,0.12,0),Vector3(62,0.35,62),Models.pbr("sidewalk",4.0),true)
             if not has_club: furnish(block)
             var district: int = 0 if ix<0 else (2 if iz>0 else 1)
             if has_club:
