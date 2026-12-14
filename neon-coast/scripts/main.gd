@@ -263,11 +263,11 @@ func _close_access_panel() -> void:
     hud.close_keypad()
     camera.fov = 66.0
 
-func _request_vip_access() -> void:
+func _request_vip_access(focus_position: Vector3 = Vector3(51.8, -6.05, 39.5)) -> void:
     if vip_access_granted:
         hud.hint.text = "VIP ACCESS ALREADY GRANTED"
         return
-    _open_access_panel("vip", Vector3(51.8, -6.05, 39.5))
+    _open_access_panel("vip", focus_position)
 
 func _on_keypad_submitted(code: String, target: String) -> void:
     if code == VIP_ACCESS_CODE:
@@ -321,8 +321,13 @@ func interact_world() -> void:
             return
         var vip_entry := Vector3(53.3, -6.1, 39.5)
         if on_foot.global_position.distance_to(vip_entry) <= 3.2:
-            _request_vip_access()
+            _request_vip_access(Vector3(51.8, -6.05, 39.5))
             return
+        for room_index in 3:
+            var room_panel := Vector3(54.2, -6.05, 50.0 + room_index * 6.6)
+            if on_foot.global_position.distance_to(room_panel) <= 3.0:
+                _request_vip_access(room_panel)
+                return
     if not in_vehicle and active_interior == null and _talk_to_nearest_citizen():
         return
     if in_vehicle:
