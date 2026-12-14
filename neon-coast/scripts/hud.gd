@@ -38,7 +38,7 @@ func _ready() -> void:
     race_label=label(left,"",18)
     map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,140); map.custom_minimum_size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var controls := HBoxContainer.new(); dashboard.add_child(controls); controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls.offset_left=-330; controls.offset_top=22; controls.offset_right=-20; controls.offset_bottom=68
-    button(controls,"CAM","camera"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
+    button(controls,"CAM","camera"); button(controls,"ENTER / EXIT  [F]","vehicle_toggle"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
     var lower := VBoxContainer.new(); dashboard.add_child(lower); lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); lower.offset_left=-260; lower.offset_top=-176 if not mobile else -370; lower.offset_right=-34; lower.offset_bottom=-36 if not mobile else -230; lower.custom_minimum_size=Vector2(226,140)
     speed_label=label(lower,"000",58)
     label(lower,"KM/H     //     NITRO",14).modulate=Color("82aaa9")
@@ -83,7 +83,7 @@ func show_home(career, in_race: bool = false) -> void:
     button(row,"GRAPHICS: LOW" if career.low_quality else "GRAPHICS: HIGH","quality")
     button(row,"TOUCH: ON" if mobile else "TOUCH: OFF","touch")
     if not OS.has_feature("mobile"): button(row,"QUIT","quit")
-    label(menu_box,"WASD / arrows: drive   •   Space: drift   •   Shift: nitro\nC: camera   •   R: recover   •   Esc: menu   •   E: career\nGamepad: left stick, triggers, A drift, B nitro, Start menu",15)
+    label(menu_box,"WASD / arrows: drive   •   Space: drift   •   Shift: nitro\nC: camera   •   F: enter/exit car   •   R: recover   •   Esc: menu   •   E: career\nGamepad: left stick, triggers, A drift, B nitro, Start menu",15)
     label(menu_box,"Progress saves automatically. Start with Block Party to earn your first stars.",14).modulate=Color("99b4bd")
     focus_first()
 
