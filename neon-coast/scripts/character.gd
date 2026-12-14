@@ -4,6 +4,9 @@ const DIR = "res://assets/character/"
 ## Girth added around each bone, weighted by the vertex's skin weights.
 const CURVES = {"Pelvis": 0.13, "Thigh": 0.095, "Calf": 0.03, "Spine2": 0.04}
 ## Subtle athletic shaping for male avatars: chest, arms and legs, without changing the waist or hips.
+## Loose cargo trousers and jacket volume for the protagonists.
+const LEROY_M = {"Calf": 0.12, "Thigh": 0.05, "Spine2": 0.015, "UpperArm": 0.04}
+const LEROY_F = {"Calf": 0.2, "Thigh": 0.07, "Pelvis": 0.05, "Spine2": 0.03}
 const ATHLETIC_CURVES = {"Thigh": 0.035, "Calf": 0.018, "Spine2": 0.055, "UpperArm": 0.045, "Forearm": 0.022}
 static var meshes: Dictionary = {}
 static var clips: Dictionary = {}
@@ -16,6 +19,7 @@ var routine: String = ""
 var animation: AnimationPlayer
 var ground_speed: Dictionary = {}
 var current: String = ""
+var crouching: bool = false
 var crouch_modifier: SkeletonModifier3D
 var punch_modifier: SkeletonModifier3D
 var jump_modifier: SkeletonModifier3D
@@ -45,9 +49,11 @@ func _ready() -> void:
     animation = AnimationPlayer.new()
     model.add_child(animation)
     var library := AnimationLibrary.new()
-    var wanted: Array = [routine] if routine != "" else ["idle", "walk", "run"]
+    var wanted: Array = [routine] if routine != "" else ["idle", "walk", "run", "crouch"]
     for clip in wanted:
         library.add_animation(clip, _clip(clip, skeleton))
+    punch_modifier.female = not avatar.begins_with("m")
+    jump_modifier.female = not avatar.begins_with("m")
     animation.add_animation_library("", library)
     if routine != "":
         animation.play(routine)
@@ -58,7 +64,8 @@ func _ready() -> void:
 
 func set_crouch(value: float) -> void:
     if is_instance_valid(crouch_modifier):
-        crouch_modifier.amount = clampf(value, 0.0, 1.0)
+        crouching = value > 0.5
+        if not crouching: crouch_modifier.amount = 0.0
 
 func play_punch() -> void:
     if is_instance_valid(punch_modifier):
@@ -71,17 +78,26 @@ func set_airborne(value: bool) -> void:
 func move(speed: float) -> void:
     # The walk controller moves at 5.2 m/s and the run controller at 8 m/s.
     var wanted: String = "idle" if speed < 0.15 else ("walk" if speed < 6.5 else "run")
+    if crouching:
+        # Still: authored crouch clip. Moving: walk cycle folded by the crouch pose.
+        wanted = "crouch" if speed < 0.15 else "walk"
+        crouch_modifier.amount = 0.0 if wanted == "crouch" else 1.0
     if wanted != current:
         current = wanted
         animation.play(wanted, 0.25)
-    animation.speed_scale = 1.0 if wanted == "idle" else clampf(speed / ground_speed.get(wanted, speed), 0.6, 1.8)
+    animation.speed_scale = 1.0 if wanted in ["idle", "crouch"] else clampf(speed / ground_speed.get(wanted, speed), 0.6, 1.8)
 
 func _clip(clip: String, skeleton: Skeleton3D) -> Animation:
     var cache: String = avatar + ":" + clip
     if clips.has(cache):
         ground_speed[clip] = clips[cache][1]
         return clips[cache][0]
-    var scene: Node = load(DIR + "anim_" + clip + ".fbx").instantiate()
+    # Locomotion has separate male and female motion capture.
+    var file: String = clip
+    if clip in ["idle", "walk", "run", "crouch"]:
+        file = ("m_" if avatar.begins_with("m") else "f_") + clip
+        if file == "m_idle": file = "m_idle_neutral_01"
+    var scene: Node = load(DIR + "anim_" + file + ".fbx").instantiate()
     var source: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
     var result: Animation = source.get_animation(source.get_animation_list()[0]).duplicate()
     scene.free()
@@ -123,6 +139,8 @@ func _shape(instance: MeshInstance3D, skeleton: Skeleton3D) -> ArrayMesh:
         var per: int = joints.size() / vertices.size()
         for v in vertices.size():
             var point: Vector3 = vertices[v]
+            # The imported mesh is Z-up while the bones are Y-up.
+            var upright := Vector3(point.x, point.z, -point.y)
             var offset := Vector3.ZERO
             for k in per:
                 var weight: float = weights[v * per + k]
@@ -131,17 +149,19 @@ func _shape(instance: MeshInstance3D, skeleton: Skeleton3D) -> ArrayMesh:
                 var bone: int = bones[joints[v * per + k]]
                 var name: String = skeleton.get_bone_name(bone).get_slice(" ", skeleton.get_bone_name(bone).get_slice_count(" ") - 1)
                 var profile: Dictionary = CURVES if curvy else (ATHLETIC_CURVES if athletic else {})
+                if outfit.begins_with("leroy"):
+                    profile = LEROY_M if outfit == "leroy_m" else LEROY_F
                 if not profile.has(name):
                     continue
                 var centre: Vector3 = skeleton.get_bone_global_rest(bone).origin
-                var radial := Vector3(point.x - centre.x, 0, point.z - centre.z)
+                var radial := Vector3(upright.x - centre.x, 0, upright.z - centre.z)
                 if name == "Spine2":
                     radial.x *= 0.2
                     radial.z = maxf(radial.z, 0.0)
                 elif name == "Pelvis" and radial.z < 0.0:
                     radial.z *= 1.3
                 offset += radial * float(profile[name]) * weight
-            vertices[v] = point + offset
+            vertices[v] = point + Vector3(offset.x, -offset.z, offset.y)
         arrays[Mesh.ARRAY_VERTEX] = vertices
         # Empty custom channels come back typed wrong and make the surface fail to build.
         for channel in range(Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM3 + 1):
@@ -161,6 +181,7 @@ func _skin_material(label: String) -> StandardMaterial3D:
         mat.albedo_texture = load(base + "opacity_color.png")
         mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
         mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+        if outfit.begins_with("leroy"): mat.albedo_color = Color(0.2, 0.18, 0.2)
     else:
         mat.albedo_texture = load(DIR + "dress_%s.jpg" % outfit if outfit != "" and part == "body" else base + part + "_color.jpg")
         mat.normal_enabled = true

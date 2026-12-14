@@ -41,7 +41,7 @@ var countdown_time: float = 0
 var camera_mode: int = 0
 var camera_orbit_yaw: float = 0.0
 var camera_orbit_pitch: float = 0.06
-var selected_avatar: String = "m01"
+var selected_avatar: String = "m02"
 var recovering: float = 0
 var finish_result: Dictionary = {}
 var test_mode: bool = false
@@ -279,7 +279,7 @@ func on_action(action: String, index: int) -> void:
         "single":
             hud.show_character_select(false)
         "character":
-            selected_avatar = "m01" if index == 0 else "f01"
+            selected_avatar = "m02" if index == 0 else "f08"
             on_foot.set_avatar(selected_avatar)
             hud.selected_avatar = selected_avatar
             hud.show_character_select(hud.multiplayer_mode)

@@ -150,8 +150,10 @@ func _release(index: int) -> bool:
     return true
 
 func _release_movement() -> void:
+    # Moving the stick must not lift a pedal another finger is holding.
     for action in ["left","right","accelerate","brake"]:
-        Input.action_release(action)
+        if action not in fingers.values():
+            Input.action_release(action)
 
 func _update_joystick(position: Vector2) -> void:
     var offset: Vector2 = position - joystick_center

@@ -14,7 +14,7 @@ var step_timer: float = 0.0
 signal jumped
 signal footstep
 signal punched
-var avatar_id: String = "m01"
+var avatar_id: String = "m02"
 var interaction_state: String = ""
 const MAX_STEP_HEIGHT: float = 0.38
 
@@ -48,6 +48,7 @@ func _build_visual() -> void:
         body_root.queue_free()
     body_root = Character.new()
     body_root.avatar = avatar_id
+    body_root.outfit = {"m02": "leroy_m", "f08": "leroy_f"}.get(avatar_id, "")
     body_root.curvy = avatar_id.begins_with("f")
     body_root.athletic = avatar_id.begins_with("m")
     add_child(body_root)
@@ -112,7 +113,7 @@ func _physics_process(delta: float) -> void:
     if direction.length() > 0.08:
         rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * turn_speed))
 
-    var move_speed: float = run_speed if Input.is_action_pressed("run") else walk_speed
+    var move_speed: float = 2.2 if crouched else (run_speed if Input.is_action_pressed("run") else walk_speed)
     velocity.x = direction.x * move_speed
     velocity.z = direction.z * move_speed
 

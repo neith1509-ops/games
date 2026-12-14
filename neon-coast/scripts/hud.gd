@@ -22,7 +22,7 @@ var countdown: Label
 var map: Control
 var touch: Control
 var menu_page: String = "home"
-var selected_avatar: String = "m01"
+var selected_avatar: String = "m02"
 var multiplayer_mode: bool = false
 var lan_address: LineEdit
 var lan_status: Label
