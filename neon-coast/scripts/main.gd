@@ -53,6 +53,7 @@ var keypad_target: String = ""
 var keypad_focus_position: Vector3 = Vector3.ZERO
 var keypad_camera_position: Vector3 = Vector3.ZERO
 var keypad_previous_enabled: bool = true
+var door_transitioning: bool = false
 var citizen_dialog: AcceptDialog
 const VIP_ACCESS_CODE: String = "6742"
 
