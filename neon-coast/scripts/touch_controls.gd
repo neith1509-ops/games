@@ -183,27 +183,124 @@ func _draw() -> void:
         return
     layout()
     var stick: Vector2 = joystick_center if joystick_id >= 0 else place(185, 569, Vector2.ZERO, false, true).position
-    draw_texture(art.stick, stick - art.stick.get_size() / 2.0)
-    draw_texture(art.knob, stick + joystick_value * joystick_radius - art.knob.get_size() / 2.0)
-    if zones.has("punch"):
-        var centre: Vector2 = place(882, 570, Vector2.ZERO, true, true).position
-        draw_arc(centre, 72.0, 0, TAU, 64, Color(0.04, 0.04, 0.04), 1.6, true)
+    var pad_radius: float = 75.0
+    draw_circle(stick, pad_radius, Color(0.025, 0.045, 0.058, 0.48))
+    draw_arc(stick, pad_radius, 0.0, TAU, 72, Color(0.75, 0.86, 0.88, 0.42), 2.0, true)
+    draw_arc(stick, pad_radius - 8.0, 0.0, TAU, 72, Color(0.35, 0.86, 0.78, 0.26), 1.2, true)
+    for i in 8:
+        var angle: float = TAU * float(i) / 8.0
+        var direction := Vector2(cos(angle), sin(angle))
+        draw_line(stick + direction * 61.0, stick + direction * 69.0, Color(0.78, 0.88, 0.88, 0.48), 2.0, true)
+    var knob: Vector2 = stick + joystick_value * joystick_radius
+    draw_circle(knob, 37.0, Color(0.10, 0.17, 0.20, 0.88))
+    draw_arc(knob, 37.0, 0.0, TAU, 64, Color("72e8d2"), 2.5, true)
+    draw_circle(knob, 26.0, Color(0.17, 0.26, 0.29, 0.92))
+    draw_circle(knob, 3.0, Color("d7fff5"))
+
     for action in zones:
         var rect: Rect2 = zones[action]
         var held: bool = action in fingers.values() or (action == "run" and sprint_toggle) or (action == "crouch" and sneak_toggle)
-        var tint: Color = Color(0.55, 1.0, 0.7) if held else Color.WHITE
-        if art.has(action if action != "punch" else "fist"):
-            var texture: Texture2D = art["fist" if action == "punch" else action]
-            var shift: Vector2 = punch_offset if action == "punch" else Vector2.ZERO
-            draw_texture(texture, rect.get_center() + shift - texture.get_size() / 2.0, tint)
+        if action in ["accelerate", "brake", "handbrake"]:
+            _draw_pedal_button(action, rect, held)
         else:
-            _pedal(rect, {"brake":"BRAKE","accelerate":"GAS","handbrake":"DRIFT","camera":"CAM"}[action], held)
+            _draw_tactical_button(action, rect, held)
 
-func _pedal(rect: Rect2, text: String, held: bool) -> void:
-    var centre: Vector2 = rect.get_center()
+func _draw_tactical_button(action: String, rect: Rect2, held: bool) -> void:
+    var center: Vector2 = rect.get_center()
+    if action == "punch":
+        center += punch_offset
+    var radius: float = minf(rect.size.x, rect.size.y) * 0.48
+    var accent: Color = Color("ffbd65") if action in ["punch", "aim"] else Color("6ce8d2")
+    if held:
+        accent = Color("fff0b0")
+    draw_circle(center, radius, Color(0.025, 0.045, 0.058, 0.78))
+    draw_arc(center, radius, 0.0, TAU, 64, Color(0.72, 0.84, 0.86, 0.76), 2.0, true)
+    draw_arc(center, radius - 4.0, -0.95, 1.0, 32, accent, 2.4, true)
+    draw_circle(center, radius - 8.0, Color(0.09, 0.15, 0.18, 0.70))
+    _draw_tactical_glyph(action, center, radius * 0.52, accent)
+    if held:
+        draw_arc(center, radius + 2.0, 0.0, TAU, 64, accent, 2.2, true)
+
+func _draw_tactical_glyph(action: String, center: Vector2, s: float, color: Color) -> void:
+    var w: float = maxf(2.0, s * 0.11)
+    match action:
+        "gear":
+            draw_circle(center, s * 0.42, color, false, w)
+            draw_circle(center, s * 0.15, color, false, w)
+            for i in 8:
+                var a: float = TAU * float(i) / 8.0
+                var d := Vector2(cos(a), sin(a))
+                draw_line(center + d * s * 0.52, center + d * s * 0.78, color, w + 0.4, true)
+        "menu":
+            for i in 3:
+                var y: float = center.y + (float(i) - 1.0) * s * 0.48
+                draw_line(Vector2(center.x - s * 0.72, y), Vector2(center.x + s * 0.72, y), color, w + 0.5, true)
+        "aim":
+            draw_circle(center, s * 0.55, color, false, w)
+            draw_circle(center, s * 0.12, color, true)
+            draw_line(center + Vector2(-s, 0), center + Vector2(-s * 0.35, 0), color, w, true)
+            draw_line(center + Vector2(s * 0.35, 0), center + Vector2(s, 0), color, w, true)
+            draw_line(center + Vector2(0, -s), center + Vector2(0, -s * 0.35), color, w, true)
+            draw_line(center + Vector2(0, s * 0.35), center + Vector2(0, s), color, w, true)
+        "jump":
+            draw_line(center + Vector2(0, s * 0.82), center + Vector2(0, -s * 0.45), color, w + 1.0, true)
+            draw_line(center + Vector2(0, -s * 0.45), center + Vector2(-s * 0.48, 0), color, w + 1.0, true)
+            draw_line(center + Vector2(0, -s * 0.45), center + Vector2(s * 0.48, 0), color, w + 1.0, true)
+            draw_line(center + Vector2(-s * 0.42, s * 0.72), center + Vector2(s * 0.42, s * 0.72), color, w, true)
+        "crouch":
+            draw_circle(center + Vector2(-s * 0.24, -s * 0.58), s * 0.19, color, false, w)
+            draw_line(center + Vector2(-s * 0.16, -s * 0.34), center + Vector2(s * 0.30, s * 0.04), color, w + 1.0, true)
+            draw_line(center + Vector2(s * 0.30, s * 0.04), center + Vector2(s * 0.62, s * 0.04), color, w + 1.0, true)
+            draw_line(center + Vector2(s * 0.04, -s * 0.08), center + Vector2(-s * 0.38, s * 0.48), color, w + 1.0, true)
+            draw_line(center + Vector2(-s * 0.38, s * 0.48), center + Vector2(-s * 0.72, s * 0.48), color, w + 1.0, true)
+        "punch":
+            draw_rect(Rect2(center + Vector2(-s * 0.56, -s * 0.05), Vector2(s * 0.92, s * 0.56)), color, false, w)
+            for i in 4:
+                var x: float = center.x - s * 0.48 + float(i) * s * 0.24
+                draw_line(Vector2(x, center.y - s * 0.10), Vector2(x, center.y - s * 0.48), color, w + 0.8, true)
+            draw_line(center + Vector2(-s * 0.38, s * 0.50), center + Vector2(s * 0.48, s * 0.50), color, w, true)
+        "run":
+            draw_circle(center + Vector2(-s * 0.08, -s * 0.55), s * 0.16, color, false, w)
+            draw_line(center + Vector2(-s * 0.08, -s * 0.34), center + Vector2(s * 0.30, 0), color, w + 1.0, true)
+            draw_line(center + Vector2(s * 0.30, 0), center + Vector2(s * 0.65, -s * 0.18), color, w + 1.0, true)
+            draw_line(center + Vector2(s * 0.10, -s * 0.08), center + Vector2(-s * 0.32, s * 0.35), color, w + 1.0, true)
+            draw_line(center + Vector2(-s * 0.32, s * 0.35), center + Vector2(-s * 0.68, s * 0.62), color, w + 1.0, true)
+            draw_line(center + Vector2(s * 0.12, s * 0.02), center + Vector2(s * 0.52, s * 0.42), color, w + 1.0, true)
+        "hand":
+            draw_circle(center + Vector2(0, -s * 0.32), s * 0.20, color, false, w)
+            draw_line(center + Vector2(-s * 0.38, s * 0.65), center + Vector2(-s * 0.38, -s * 0.05), color, w, true)
+            draw_line(center + Vector2(-s * 0.38, -s * 0.05), center + Vector2(-s * 0.20, -s * 0.05), color, w, true)
+            draw_line(center + Vector2(-s * 0.20, -s * 0.05), center + Vector2(-s * 0.20, s * 0.45), color, w, true)
+            draw_line(center + Vector2(-s * 0.20, s * 0.45), center + Vector2(s * 0.34, s * 0.45), color, w, true)
+            draw_line(center + Vector2(s * 0.34, s * 0.45), center + Vector2(s * 0.42, s * 0.10), color, w, true)
+            draw_line(center + Vector2(s * 0.42, s * 0.10), center + Vector2(s * 0.26, -s * 0.02), color, w, true)
+        "car":
+            var body := PackedVector2Array([
+                center + Vector2(-s * 0.72, -s * 0.28), center + Vector2(-s * 0.48, -s * 0.62),
+                center + Vector2(s * 0.42, -s * 0.62), center + Vector2(s * 0.72, -s * 0.28),
+                center + Vector2(s * 0.72, s * 0.42), center + Vector2(-s * 0.72, s * 0.42)
+            ])
+            draw_colored_polygon(body, color)
+            draw_line(center + Vector2(-s * 0.40, -s * 0.18), center + Vector2(s * 0.40, -s * 0.18), Color("18262a"), w, true)
+            draw_line(center + Vector2(-s * 0.40, s * 0.12), center + Vector2(s * 0.40, s * 0.12), Color("18262a"), w, true)
+        "camera":
+            draw_rect(Rect2(center + Vector2(-s * 0.68, -s * 0.38), Vector2(s * 1.05, s * 0.76)), color, false, w)
+            draw_circle(center + Vector2(s * 0.12, 0), s * 0.23, color, false, w)
+            draw_rect(Rect2(center + Vector2(-s * 0.46, -s * 0.56), Vector2(s * 0.38, s * 0.18)), color, false, w)
+        _:
+            draw_circle(center, s * 0.45, color, false, w)
+
+func _draw_pedal_button(action: String, rect: Rect2, held: bool) -> void:
+    var center: Vector2 = rect.get_center()
     var radius: float = minf(rect.size.x, rect.size.y) * 0.46
-    draw_circle(centre, radius, Color("57795f") if held else Color("646464"))
-    draw_arc(centre, radius, 0, TAU, 48, Color(0.04, 0.04, 0.04), 2.0, true)
+    var accent: Color = Color("ffbd65") if action == "accelerate" else Color("6ce8d2")
+    if held:
+        accent = Color("fff0b0")
+    draw_circle(center, radius, Color(0.025, 0.045, 0.058, 0.80))
+    draw_arc(center, radius, 0.0, TAU, 56, Color(0.72, 0.84, 0.86, 0.75), 2.0, true)
+    draw_arc(center, radius - 4.0, -0.8, 1.0, 28, accent, 2.4, true)
+    var caption: String = "GAS" if action == "accelerate" else ("BRAKE" if action == "brake" else "DRIFT")
     var font := ThemeDB.fallback_font
-    var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-    draw_string(font, centre + Vector2(-width / 2.0, 5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("d8d8d8"))
+    var font_size: int = 11
+    var width: float = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+    draw_string(font, center + Vector2(-width * 0.5, 4), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, accent)
