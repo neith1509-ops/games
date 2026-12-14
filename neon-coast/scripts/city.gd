@@ -176,6 +176,8 @@ func build_interiors() -> void:
         var floor_mat := Models.pbr("bark", 2.5, Color("a7835f"))
         var wall_mat := Models.pbr("facade_plaster", 3.0, Color("d6c8b2"))
         var dark := Models.material(Color("343638"), 0.15)
+        var iron := Models.material(Color("272d30"), 0.7)
+        var wood := Models.pbr("bark", 1.0, Color("c79a6a"))
         Models.solid(room, Vector3(0,-0.12,0), Vector3(10,0.24,12), floor_mat, true)
         for x in [-5.0,5.0]:
             Models.solid(room, Vector3(x,1.55,0), Vector3(0.2,3.1,12), wall_mat, true)
