@@ -13,15 +13,16 @@ func _ready() -> void:
 
 func set_expanded(value: bool) -> void:
     expanded = value
-    custom_minimum_size = Vector2(300,300) if expanded else Vector2(210,210)
+    custom_minimum_size = Vector2(350,350) if expanded else Vector2(164,164)
     size = custom_minimum_size
-    position = Vector2(20,20) if expanded else Vector2(26,140)
+    var viewport_size := get_viewport_rect().size
+    position = (viewport_size - size) * 0.5 if expanded else Vector2(20,142)
     z_index = 20 if expanded else 0
     queue_redraw()
 
 func point(pos: Vector3) -> Vector2:
-    var size: float = 300.0 if expanded else 210.0
-    var scale: float = 0.46 if expanded else 0.34
+    var size: float = 350.0 if expanded else 164.0
+    var scale: float = 0.46 if expanded else 0.25
     var origin := player.global_position if is_instance_valid(player) else Vector3.ZERO
     return Vector2(size*0.5,size*0.5)+Vector2(pos.x-origin.x,pos.z-origin.z)*scale
 
@@ -31,18 +32,25 @@ func _gui_input(event: InputEvent) -> void:
         accept_event()
 
 func _draw() -> void:
-    var size: float = 300.0 if expanded else 210.0
-    var scale: float = 0.30 if expanded else 0.34
+    var size: float = 350.0 if expanded else 164.0
+    var scale: float = 0.48 if expanded else 0.25
     draw_style_box(background(),Rect2(Vector2.ZERO,Vector2(size,size)))
-    draw_rect(Rect2(2,2,14,size-4),Color("256676"))
+    draw_rect(Rect2(2,2,8,size-4),Color("256676"))
+    if expanded:
+        for road in range(-3,4):
+            var road_x := size*0.5 + (road*80.0-origin.x)*scale
+            var road_y := size*0.5 + (road*80.0-origin.z)*scale
+            draw_rect(Rect2(road_x-5,8,10,size-16),Color("35434b"))
+            draw_rect(Rect2(8,road_y-5,size-16,10),Color("35434b"))
+        draw_rect(Rect2(10,10,size-20,size-20),Color(0,0,0,0),false,2.0)
     var origin: Vector3 = player.global_position if is_instance_valid(player) else Vector3.ZERO
     var base_x: float = floorf(origin.x / 80.0) * 80.0
     var base_z: float = floorf(origin.z / 80.0) * 80.0
     for i in range(-3,4):
         var x_point: Vector2 = point(Vector3(base_x + i*80.0,0,origin.z))
         var z_point: Vector2 = point(Vector3(origin.x,0,base_z + i*80.0))
-        draw_line(Vector2(x_point.x,8),Vector2(x_point.x,size-8),Color("50616a"),3)
-        draw_line(Vector2(8,z_point.y),Vector2(size-8,z_point.y),Color("50616a"),3)
+        draw_line(Vector2(x_point.x,8),Vector2(x_point.x,size-8),Color("647985") if expanded else Color("50616a"),2 if expanded else 2)
+        draw_line(Vector2(8,z_point.y),Vector2(size-8,z_point.y),Color("647985") if expanded else Color("50616a"),2 if expanded else 2)
     for place in landmarks:
         var pos: Vector3 = place.position
         var marker: Vector2 = point(pos)
@@ -64,6 +72,6 @@ func _draw() -> void:
         draw_colored_polygon(PackedVector2Array([center+f*7,center-f*4+side*4,center-f*4-side*4]),Color("5bffe0"))
 
 func background() -> StyleBoxFlat:
-    var style := StyleBoxFlat.new(); style.bg_color=Color(0.035,0.075,0.11,0.93)
+    var style := StyleBoxFlat.new(); style.bg_color=Color(0.025,0.055,0.075,0.97)
     style.border_color=Color("345563"); style.set_border_width_all(1); style.set_corner_radius_all(14)
     return style
