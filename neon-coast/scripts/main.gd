@@ -3,12 +3,15 @@ const Catalog = preload("res://scripts/catalog.gd")
 const Career = preload("res://scripts/career.gd")
 const City = preload("res://scripts/city.gd")
 const Vehicle = preload("res://scripts/vehicle.gd")
+const OnFoot = preload("res://scripts/on_foot.gd")
 const Driver = preload("res://scripts/ai_driver.gd")
 const HUD = preload("res://scripts/hud.gd")
 const EngineAudio = preload("res://scripts/engine_audio.gd")
 var career = Career.new()
 var city: Node3D
 var player: CharacterBody3D
+var on_foot: CharacterBody3D
+var in_vehicle: bool = true
 var traffic: Array = []
 var traffic_ai: Array = []
 var racers: Array = []
@@ -37,6 +40,7 @@ func _ready() -> void:
     city=City.new(); add_child(city)
     player=Vehicle.new(); player.is_player=true; add_child(player)
     player.configure(career.selected,career.level(career.selected)); player.respawn(Vector3(-160,0,25),Vector3.FORWARD)
+    on_foot=OnFoot.new(); add_child(on_foot); on_foot.global_position=Vector3(-156,0,25); on_foot.visible=false
     camera=Camera3D.new(); add_child(camera); camera.current=true; camera.fov=68; camera.far=700
     camera.position=player.position+Vector3(0,5,10); camera.look_at(player.position+Vector3(0,1,0))
     for i in mini(city.traffic_routes.size(),14):
@@ -52,7 +56,7 @@ func _ready() -> void:
     hud.show_home(career); get_tree().paused=true
 
 func configure_input() -> void:
-    var keys: Dictionary={"accelerate":[KEY_W,KEY_UP],"brake":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"handbrake":[KEY_SPACE],"boost":[KEY_SHIFT],"camera":[KEY_C],"reset":[KEY_R],"pause":[KEY_ESCAPE],"career":[KEY_E]}
+    var keys: Dictionary={"accelerate":[KEY_W,KEY_UP],"brake":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"handbrake":[KEY_SPACE],"boost":[KEY_SHIFT],"camera":[KEY_C],"reset":[KEY_R],"pause":[KEY_ESCAPE],"career":[KEY_E],"vehicle_toggle":[KEY_F]}
     for action in keys:
         if not InputMap.has_action(action): InputMap.add_action(action)
         for key in keys[action]:
@@ -88,6 +92,7 @@ func _unhandled_input(event: InputEvent) -> void:
         on_action("pause",-1)
     elif event.is_action_pressed("camera"): camera_mode=(camera_mode+1)%3
     elif event.is_action_pressed("reset"): recover_player()
+    elif event.is_action_pressed("vehicle_toggle"): toggle_vehicle_mode()
     elif event.is_action_pressed("career"):
         get_tree().paused=true; hud.show_career(career)
 
@@ -135,7 +140,7 @@ func clear_race() -> void:
     for driver in racers:
         driver.car.queue_free()
     racers.clear(); active_event=-1; route.clear(); marker.hide(); hud.map.route=[]; hud.map.racers=[]
-    player.enabled=true; countdown_time=0; hud.countdown.text=""
+    set_vehicle_mode(true); countdown_time=0; hud.countdown.text=""
 
 func start_race(index: int) -> void:
     if not career.unlocked(index): return
@@ -228,7 +233,7 @@ func _physics_process(delta: float) -> void:
     update_hud()
 
 func update_hud() -> void:
-    hud.speed_label.text="%03d" % int(absf(player.speed)*3.6)
+    hud.speed_label.text="%03d" % int(absf(player.speed)*3.6) if in_vehicle else "WALK"
     hud.nitro.value=player.nitro*100
     hud.stats.text="%s\n$%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars()]
     if active_event>=0:
@@ -246,14 +251,14 @@ func _process(delta: float) -> void:
     var look: Vector3=player.position+Vector3.UP*1.3+forward*6
     var target: Vector3=player.position-forward*(9+absf(player.speed)*0.045)+Vector3.UP*4
     if camera_mode==1:
-        target=player.position+Vector3.UP*1.62+forward*0.55; look=target+forward*40
+        target=actor.position+Vector3.UP*(1.62 if in_vehicle else 1.55)+forward*0.55; look=target+forward*40
     elif camera_mode==2:
-        target=player.position-forward*4+Vector3.UP*20; look=player.position+forward*7
+        target=actor.position-forward*4+Vector3.UP*20; look=actor.position+forward*7
     if camera_mode==0:
-        var query:=PhysicsRayQueryParameters3D.create(player.position+Vector3.UP*1.5,target,1)
+        var query:=PhysicsRayQueryParameters3D.create(actor.position+Vector3.UP*1.5,target,1)
         var hit: Dictionary=get_world_3d().direct_space_state.intersect_ray(query)
         if not hit.is_empty(): target=hit.position+hit.normal*0.4
     camera.position=target if camera_mode==1 else camera.position.lerp(target,1-exp(-delta*7))
     camera.look_at(look)
-    camera.fov=lerpf(camera.fov,77.0 if player.boost_active else 68.0,delta*3)
+    camera.fov=lerpf(camera.fov,77.0 if in_vehicle and player.boost_active else 68.0,delta*3)
     if marker.visible: marker_ring.rotate_y(delta*0.3)
