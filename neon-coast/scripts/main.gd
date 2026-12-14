@@ -110,6 +110,8 @@ func _ready() -> void:
         traffic.append(car); traffic_ai.append(Driver.new(car,points,12.0+(i%4)*1.5))
     make_marker()
     hud=HUD.new(); add_child(hud); hud.selected_avatar=selected_avatar; hud.action_requested.connect(on_action)
+    on_foot.crouch_changed.connect(_on_crouch_changed)
+    _on_crouch_changed(on_foot.crouched)
     hud.menu_visibility_changed.connect(set_menu_music)
     menu_music = AudioStreamPlayer.new()
     menu_music.name = "MenuMusic"
@@ -330,12 +332,18 @@ func _on_punch_thrown(direction: Vector2) -> void:
             aim_input = stick
     var aim: Vector3 = camera_forward_for_punch(aim_input)
     on_foot.rotation.y = atan2(-aim.x, -aim.z)
+    on_foot.facing_lock_timer = 0.48
     # An airborne punch redirects momentum toward the chosen attack direction.
     if not on_foot.is_on_floor():
         var air_speed: float = maxf(Vector2(on_foot.velocity.x, on_foot.velocity.z).length(), on_foot.run_speed * 0.72)
         on_foot.velocity.x = aim.x * air_speed
         on_foot.velocity.z = aim.z * air_speed
     on_foot.play_punch(Vector2(aim_input.x, 0.0))
+
+func _on_crouch_changed(is_crouched: bool) -> void:
+    if is_instance_valid(hud) and is_instance_valid(hud.touch):
+        hud.touch.sneak_toggle = is_crouched
+        hud.touch.queue_redraw()
 
 func camera_forward_for_punch(direction: Vector2) -> Vector3:
     if direction.length() <= 0.35:

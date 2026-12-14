@@ -10,7 +10,9 @@ var body_root: Node3D
 var body_collider: CollisionShape3D
 var body_capsule: CapsuleShape3D
 var crouched: bool = false
+var facing_lock_timer: float = 0.0
 var step_timer: float = 0.0
+signal crouch_changed(is_crouched: bool)
 signal jumped
 signal footstep
 signal punched
@@ -61,6 +63,7 @@ func toggle_crouch() -> void:
     body_collider.position.y = body_capsule.height * 0.5 + 0.02
     if is_instance_valid(body_root):
         body_root.set_crouch(1.0 if crouched else 0.0)
+    crouch_changed.emit(crouched)
 
 func play_punch(direction: Vector2 = Vector2.ZERO) -> void:
     if not enabled or interaction_state != "":
@@ -112,7 +115,10 @@ func _physics_process(delta: float) -> void:
 
     # Always-on Shift Lock: the avatar faces the camera heading while moving
     # laterally relative to it, rather than twisting toward every stick input.
-    rotation.y = lerp_angle(rotation.y, atan2(-camera_forward.x, -camera_forward.z), minf(1.0, delta * turn_speed))
+    if facing_lock_timer > 0.0:
+        facing_lock_timer = maxf(0.0, facing_lock_timer - delta)
+    else:
+        rotation.y = lerp_angle(rotation.y, atan2(-camera_forward.x, -camera_forward.z), minf(1.0, delta * turn_speed))
 
     var has_movement_input: bool = direction.length() > 0.08
     var sprinting: bool = Input.is_action_pressed("run") and has_movement_input and not crouched
@@ -136,6 +142,7 @@ func _physics_process(delta: float) -> void:
             body_collider.position.y = 0.88
             if is_instance_valid(body_root):
                 body_root.set_crouch(0.0)
+            crouch_changed.emit(false)
         velocity.y = jump_velocity
         jumped.emit()
     if not is_on_floor():
