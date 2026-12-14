@@ -299,18 +299,6 @@ func _unhandled_input(event: InputEvent) -> void:
         get_viewport().set_input_as_handled()
 
 
-func show_vehicles(career) -> void:
-    menu_page="vehicles"; begin_menu("YOUR VEHICLES","$%s   •   %s stars   •   Upgrades improve speed, acceleration, and grip." % [career.credits,career.stars()])
-    for i in Catalog.VEHICLES.size():
-        var car: Dictionary=Catalog.VEHICLES[i]
-        var text: String="%s     %s km/h     " % [car.name,int(minf(car.speed,33.0)*3.6)]
-        text+="[SELECTED]" if career.selected==i else ("SELECT" if i in career.owned else "$%s / %s stars" % [car.price,car.stars])
-        button(menu_box,text,"buy",i,i not in career.owned and (career.credits<car.price or career.stars()<car.stars))
-    var level: int=career.level(career.selected)
-    button(menu_box,"PERFORMANCE KIT  %s/3    /    %s" % [level,"MAXED" if level>=3 else "$%s" % Catalog.upgrade_cost(level)],"upgrade",-1,level>=3 or career.credits<Catalog.upgrade_cost(level))
-    label(menu_box,"Vehicles are optional. Explore the city on foot or take a car from your home parking.\nCredits are earned through optional city activities.",16)
-    button(menu_box,"BACK","home"); focus_first()
-
 func show_character_select(is_multiplayer: bool) -> void:
     multiplayer_mode = is_multiplayer
     menu_page = "select"

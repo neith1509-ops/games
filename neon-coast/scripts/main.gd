@@ -260,7 +260,7 @@ func on_action(action: String, index: int) -> void:
             hud.show_garage(career)
         "upgrade":
             if career.upgrade(): player.configure(career.selected,career.level(career.selected))
-            hud.show_vehicles(career)
+            hud.show_garage(career)
         "settings":
             get_tree().paused=true; hud.show_settings(career)
         "hud":
