@@ -50,7 +50,18 @@ func _build_visual() -> void:
 func set_interaction(value: String) -> void:
     interaction_state = "" if interaction_state == value else value
     velocity = Vector3.ZERO
-    if is_instance_valid(body_root): body_root.move(0.0)
+    if is_instance_valid(body_root):
+        body_root.move(0.0)
+        body_root.position = Vector3.ZERO
+        body_root.rotation = Vector3.ZERO
+        if interaction_state == "sofa":
+            body_root.position.y = -0.28
+            body_root.rotation.x = 0.10
+        elif interaction_state == "bed":
+            body_root.position.y = 0.42
+            body_root.rotation.z = PI * 0.5
+        elif interaction_state == "bathroom":
+            body_root.rotation.y = PI
 
 func _physics_process(delta: float) -> void:
     if not enabled or interaction_state != "":
