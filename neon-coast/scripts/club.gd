@@ -340,6 +340,14 @@ func _make_access_panel(parent: Node3D, pos: Vector3, caption: String) -> void:
     enter_key.position = Vector3(0, -0.62, -0.105)
     enter_key.material_override = Models.material(Color("4a8e75"), 0.25)
     panel.add_child(enter_key)
+    var zero_label := Label3D.new()
+    zero_label.text = "0 / ENTER"
+    zero_label.position = Vector3(0, -0.62, -0.15)
+    zero_label.font_size = 20
+    zero_label.pixel_size = 0.003
+    zero_label.modulate = Color("8fffe0")
+    zero_label.shaded = false
+    panel.add_child(zero_label)
 
 func set_access_open(target: String, opened: bool) -> void:
     if target == "club":
