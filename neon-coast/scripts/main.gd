@@ -187,7 +187,7 @@ func on_action(action: String, index: int) -> void:
             hud.show_vehicles(career)
         "upgrade":
             if career.upgrade(): player.configure(career.selected,career.level(career.selected))
-            hud.show_garage(career)
+            hud.show_vehicles(career)
         "sound":
             career.sound=not career.sound; career.save_game(); apply_settings(); hud.show_home(career,active_event>=0)
         "touch":
