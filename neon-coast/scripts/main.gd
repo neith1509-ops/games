@@ -42,7 +42,7 @@ func start_lan_host() -> void:
     var error: Error = peer.create_server(2456, 8)
     if error == OK:
         multiplayer.multiplayer_peer = peer
-        hud.show_lan_status("HOSTING ON WI-FI  /  PORT 2456")
+        hud.show_lan_status("ROOM OPEN ON PORT 2456. SHARE YOUR LOCAL IP.")
     else:
         hud.show_lan_status("COULD NOT HOST  /  ERROR %s" % error)
 
@@ -61,6 +61,9 @@ func join_lan(address: String) -> void:
 func _ready() -> void:
     test_mode = "--test-mode" in OS.get_cmdline_user_args()
     configure_input()
+    multiplayer.connected_to_server.connect(func(): hud.show_lan_status("CONNECTED. GAMEPLAY SYNC IS STILL IN DEVELOPMENT."))
+    multiplayer.connection_failed.connect(func(): hud.show_lan_status("CONNECTION FAILED. CHECK IP AND WI-FI."))
+    multiplayer.server_disconnected.connect(func(): hud.show_lan_status("DISCONNECTED FROM HOST."))
     if not test_mode: career.load_game()
     make_environment()
     city=City.new(); add_child(city)
@@ -179,7 +182,10 @@ func on_action(action: String, index: int) -> void:
             camera_mode = 1
         "multiplayer":
             hud.show_lan_menu()
+        "lan_menu":
+            hud.show_lan_menu()
         "host_lan":
+            if hud.menu_page != "lan": hud.show_lan_menu()
             start_lan_host()
         "join_lan":
             join_lan(hud.get_lan_address())
@@ -366,7 +372,8 @@ func _process(delta: float) -> void:
     var target: Vector3 = actor.position + orbit_offset
     if camera_mode==1:
         target=actor.position+Vector3.UP*(1.48 if in_vehicle else 1.58)+forward*(0.18 if in_vehicle else 0.08)
-        look=target+forward*40
+        var first_person_forward: Vector3 = forward.rotated(Vector3.UP,camera_orbit_yaw)
+        look=target+first_person_forward*40+Vector3.UP*camera_orbit_pitch*22
         camera.fov=lerpf(camera.fov,76.0,delta*8)
         if not in_vehicle and is_instance_valid(on_foot.body_root): on_foot.body_root.visible=false
         if in_vehicle and is_instance_valid(player.model): player.model.visible=false

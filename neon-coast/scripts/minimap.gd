@@ -31,7 +31,7 @@ func _draw() -> void:
         draw_line(Vector2(8,p),Vector2(size-8,p),Color("50616a"),3)
     for place in landmarks:
         var pos: Vector3 = place.position
-        var marker: Vector2 = Vector2(size*0.5,size*0.5)+(Vector2(pos.x,pos.z)-Vector2(player.position.x,player.position.z))*scale if is_instance_valid(player) else Vector2(size*0.5,size*0.5)
+        var marker: Vector2 = point(pos)
         draw_circle(marker,6 if expanded else 4,place.color)
         if expanded: draw_string(ThemeDB.fallback_font,marker+Vector2(9,-7),place.name,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("fff4e6"))
     if route.size()>1:

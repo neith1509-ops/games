@@ -41,7 +41,7 @@ func _ready() -> void:
     stats=label(left,"",17)
     race_label=label(left,"",18)
     map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,140); map.custom_minimum_size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_STOP
-    var controls := HBoxContainer.new(); dashboard.add_child(controls); controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls.offset_left=-330; controls.offset_top=22; controls.offset_right=-20; controls.offset_bottom=68
+    var controls := HBoxContainer.new(); dashboard.add_child(controls); controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls.offset_left=-620; controls.offset_top=22; controls.offset_right=-20; controls.offset_bottom=68
     button(controls,"CAMERA","camera"); button(controls,"1ST PERSON","first_person"); button(controls,"ENTER / EXIT","vehicle_toggle"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
     var lower := VBoxContainer.new(); dashboard.add_child(lower); lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); lower.offset_left=-260; lower.offset_top=-176 if not mobile else -370; lower.offset_right=-34; lower.offset_bottom=-36 if not mobile else -230; lower.custom_minimum_size=Vector2(226,140)
     speed_label=label(lower,"000",58)
@@ -50,7 +50,8 @@ func _ready() -> void:
     countdown=Label.new(); dashboard.add_child(countdown); countdown.set_anchors_and_offsets_preset(Control.PRESET_CENTER); countdown.offset_left=-200; countdown.offset_top=-120; countdown.offset_right=200; countdown.offset_bottom=40; countdown.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; countdown.add_theme_font_size_override("font_size",70); countdown.modulate=Color("ffce90")
     touch=Touch.new(); root.add_child(touch); touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     overlay=Control.new(); root.add_child(overlay); overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    var shade := ColorRect.new(); overlay.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); shade.color=Color(0.015,0.035,0.055,0.84)
+    var ambient := ColorRect.new(); overlay.add_child(ambient); ambient.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ambient.color=Color(0.22,0.06,0.24,0.22)
+    var shade := ColorRect.new(); overlay.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); shade.color=Color(0.015,0.02,0.045,0.78)
     var panel := PanelContainer.new(); overlay.add_child(panel); panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER); panel.offset_left=-450; panel.offset_top=-310; panel.offset_right=450; panel.offset_bottom=310
     var backdrop := StyleBoxFlat.new(); backdrop.bg_color=Color(0.025,0.035,0.045,0.97); backdrop.set_corner_radius_all(10); backdrop.set_border_width_all(1); backdrop.border_color=Color("92734e"); backdrop.content_margin_left=30; backdrop.content_margin_right=30; backdrop.content_margin_top=24; backdrop.content_margin_bottom=24
     panel.add_theme_stylebox_override("panel",backdrop)
@@ -130,6 +131,10 @@ func get_lan_address() -> String:
 
 func show_lan_status(message: String) -> void:
     if is_instance_valid(lan_status): lan_status.text = "LAN STATUS: " + message
+    elif menu_page == "select":
+        begin_menu("WI-FI SESSION",message)
+        lan_status = label(menu_box,"LAN STATUS: " + message,16)
+        button(menu_box,"BACK TO CHARACTER SELECT","single")
 
 func show_career(career) -> void:
     menu_page="career"; begin_menu("CAREER / CITY SERIES","$%s  •  %s / 15 stars  •  Podium finishes unlock the next event." % [career.credits,career.stars()])
