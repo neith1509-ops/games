@@ -3,6 +3,9 @@ extends SkeletonModifier3D
 var target_amount: float = 0.0
 var amount: float = 0.0
 
+func _ready() -> void:
+    set_process(true)
+
 func _process(delta: float) -> void:
     amount = move_toward(amount, target_amount, delta * 9.0)
 

@@ -29,6 +29,7 @@ var world_audio: Node
 var ambient_audio_timer: float = 0.0
 var streaming_timer: float = 0.0
 var lighting_timer: float = 0.0
+var hud_refresh_timer: float = 0.0
 var marker: Node3D
 var marker_ring: MeshInstance3D
 var active_event: int = -1
@@ -249,12 +250,14 @@ func on_action(action: String, index: int) -> void:
         "career":
             get_tree().paused=true; hud.show_career(career)
         "vehicles":
-            get_tree().paused=true; hud.show_vehicles(career)
+            get_tree().paused=true; hud.show_garage(career)
+        "garage":
+            get_tree().paused=true; hud.show_garage(career)
         "race":
             start_race(index)
         "buy":
             if career.buy(index): player.configure(career.selected,career.level(career.selected))
-            hud.show_vehicles(career)
+            hud.show_garage(career)
         "upgrade":
             if career.upgrade(): player.configure(career.selected,career.level(career.selected))
             hud.show_vehicles(career)
@@ -496,8 +499,9 @@ func _update_npc_ambient_audio(delta: float, listener_position: Vector3) -> void
 
 func apply_settings() -> void:
     var mobile_device: bool = OS.has_feature("mobile")
-    sunlight.shadow_enabled=not mobile_device
-    get_viewport().msaa_3d=Viewport.MSAA_DISABLED if mobile_device else Viewport.MSAA_4X
+    # Keep real-time shadows on mobile; use moderate MSAA instead of removing image quality.
+    sunlight.shadow_enabled=true
+    get_viewport().msaa_3d=Viewport.MSAA_2X if mobile_device else Viewport.MSAA_4X
     var world := get_node_or_null("WorldEnvironment") as WorldEnvironment
     if world != null and world.environment != null:
         world.environment.ssao_enabled=not mobile_device
@@ -613,7 +617,10 @@ func _physics_process(delta: float) -> void:
             for driver in racers: driver.step(delta,race_time)
             check_checkpoint()
             if active_event>=0 and race_time>480: finish_race(true)
-    update_hud()
+    hud_refresh_timer += delta
+    if hud_refresh_timer >= 0.10:
+        hud_refresh_timer = 0.0
+        update_hud()
 
 func update_hud() -> void:
     hud.speed_label.text="%03d" % int(absf(player.speed)*3.6) if in_vehicle else "WALK"
