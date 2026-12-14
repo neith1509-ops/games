@@ -135,7 +135,8 @@ func _physics_process(delta: float) -> void:
     if is_instance_valid(body_root):
         var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
         body_root.move(horizontal_speed)
-        # Subtle airborne body pose supplements the existing walk/run animation clips.
+        body_root.set_airborne(not is_on_floor())
+        # Subtle airborne body pose supplements the procedural jump pose and locomotion clips.
         var air_tilt: float = -0.12 if not is_on_floor() and velocity.y > 0.0 else (0.06 if not is_on_floor() else 0.0)
         body_root.rotation.x = lerpf(body_root.rotation.x, air_tilt, minf(1.0, delta * 8.0))
         if is_on_floor() and horizontal_speed > 1.0:

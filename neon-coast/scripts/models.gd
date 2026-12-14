@@ -81,16 +81,38 @@ static func car(parent: Node3D, color: Color, variant: int = 0) -> Dictionary:
         if String(mesh.name).contains("Emblem"):
             mesh.visible = false
     # Centre the body on the physics box and put the tyres on the ground.
-    var centre := Vector3.ZERO
     var found: Array = []
+    var wheel_bounds := AABB()
+    var has_wheel_bounds := false
     for wheel_name in ["WheelFrontL", "WheelFrontR", "WheelRearL", "WheelRearR"]:
         var wheel: Node3D = body.find_child(wheel_name, true, false)
         found.append(wheel)
-        centre += relative_transform(root, wheel).origin / 4.0
-    # Shift chassis and wheel pivots together so tyres stay seated in their arches.
-    holder.position = Vector3(-centre.x, -centre.y + 0.34, -centre.z)
+        if wheel == null:
+            continue
+        for part in wheel.find_children("*", "MeshInstance3D", true, false):
+            if part.mesh == null:
+                continue
+            var part_transform: Transform3D = relative_transform(root, part)
+            var bounds: AABB = part.get_aabb()
+            for corner_index in 8:
+                var corner := bounds.position
+                corner.x += bounds.size.x if (corner_index & 1) != 0 else 0.0
+                corner.y += bounds.size.y if (corner_index & 2) != 0 else 0.0
+                corner.z += bounds.size.z if (corner_index & 4) != 0 else 0.0
+                var point: Vector3 = part_transform * corner
+                if not has_wheel_bounds:
+                    wheel_bounds = AABB(point, Vector3.ZERO)
+                    has_wheel_bounds = true
+                else:
+                    wheel_bounds = wheel_bounds.expand(point)
+    # Align the lowest tyre point with the chassis origin instead of using a guessed offset.
+    if has_wheel_bounds:
+        var wheel_centre: Vector3 = wheel_bounds.get_center()
+        holder.position = Vector3(-wheel_centre.x, -wheel_bounds.position.y + 0.015, -wheel_centre.z)
     var wheels: Array = []
     for wheel in found:
+        if wheel == null:
+            continue
         var placed: Transform3D = relative_transform(root, wheel)
         # Imported wheel pivots are not guaranteed to sit at tyre centre.
         # Calculate the combined mesh bounds so the pivot spins around the tyre itself.

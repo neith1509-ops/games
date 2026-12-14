@@ -27,6 +27,7 @@ func layout() -> void:
             "brake": Rect2(v.x-202, v.y-104, 76, 72),
             "accelerate": Rect2(v.x-112, v.y-142, 92, 108),
             "handbrake": Rect2(v.x-202, v.y-190, 76, 72),
+            "camera": Rect2(v.x-294, v.y-190, 78, 72),
             "interact": Rect2(v.x-294, v.y-104, 78, 72)
         }
     else:
@@ -56,6 +57,8 @@ func _input(event: InputEvent) -> void:
                             Input.action_release("run")
                     elif action == "crouch":
                         sneak_toggle = not sneak_toggle
+                        action_tapped.emit(action)
+                    elif action == "camera":
                         action_tapped.emit(action)
                     else:
                         fingers[event.index] = action
@@ -122,18 +125,18 @@ func _draw() -> void:
         draw_arc(joystick_center, joystick_radius, 0, TAU, 48, Color(0.78,0.84,0.82,0.72), 2.0)
         draw_circle(joystick_center + joystick_value * joystick_radius, 23, Color(0.78,0.84,0.82,0.82))
     var labels: Dictionary = {
-        "brake":"BRAKE", "accelerate":"GAS", "handbrake":"DRIFT",
+        "brake":"BRAKE", "accelerate":"GAS", "handbrake":"DRIFT", "camera":"CAM",
         "jump":"JUMP", "crouch":"SNEAK", "punch":"PUNCH", "run":"RUN", "interact":"EXIT" if vehicle_mode else "USE"
     }
     for action in zones:
         var rect: Rect2 = zones[action]
-        var style := StyleBoxFlat.new()
-        style.set_corner_radius_all(24)
-        style.set_border_width_all(2)
         var is_active: bool = action in fingers.values() or (action == "run" and sprint_toggle) or (action == "crouch" and sneak_toggle)
-        style.bg_color = Color(0.12,0.42,0.34,0.96) if is_active else Color(0.025,0.045,0.055,0.68)
-        style.border_color = Color("6ee3cb") if is_active else Color(0.72,0.84,0.80,0.82)
-        draw_style_box(style, rect)
+        var centre: Vector2 = rect.get_center()
+        var radius: float = minf(rect.size.x, rect.size.y) * 0.43
+        draw_circle(centre, radius + 3.0, Color(0.01,0.025,0.035,0.58))
+        draw_circle(centre, radius, Color(0.12,0.42,0.34,0.96) if is_active else Color(0.025,0.055,0.068,0.82))
+        draw_arc(centre, radius, 0, TAU, 48, Color("6ee3cb") if is_active else Color(0.72,0.84,0.80,0.82), 2.2)
+        draw_arc(centre, radius - 5.0, -PI * 0.82, -PI * 0.18, 24, Color(0.45,0.78,0.73,0.5), 1.0)
         var text: String = labels[action]
         var font := ThemeDB.fallback_font
         var size: int = 13 if text.length() > 4 else 16

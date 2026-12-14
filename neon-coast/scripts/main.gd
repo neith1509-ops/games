@@ -27,6 +27,8 @@ var world_sky_material: ProceduralSkyMaterial
 var engine_audio: AudioStreamPlayer
 var world_audio: Node
 var ambient_audio_timer: float = 0.0
+var streaming_timer: float = 0.0
+var lighting_timer: float = 0.0
 var marker: Node3D
 var marker_ring: MeshInstance3D
 var active_event: int = -1
@@ -642,14 +644,17 @@ $%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars(
     hud.map.queue_redraw()
 
 func _process(delta: float) -> void:
-    update_day_lighting()
+    lighting_timer += delta
+    if lighting_timer >= 0.10:
+        lighting_timer = 0.0
+        update_day_lighting()
     if not is_instance_valid(player) or not is_instance_valid(camera): return
     var actor: Node3D=player if in_vehicle else on_foot
     var forward: Vector3=-actor.global_transform.basis.z
     var actor_speed: float=absf(player.speed) if in_vehicle else 0.0
     var look: Vector3=actor.global_position+Vector3.UP*(1.48 if in_vehicle else 1.42)
-    var distance: float = (5.1 + actor_speed * 0.012) if in_vehicle else 3.75
-    var height: float = 2.55 if in_vehicle else 2.42
+    var distance: float = (4.15 + actor_speed * 0.009) if in_vehicle else 2.85
+    var height: float = 2.15 if in_vehicle else 1.98
     var orbit_offset: Vector3 = Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)
     var target: Vector3 = actor.position + orbit_offset
     if camera_mode==1:
@@ -673,7 +678,10 @@ func _process(delta: float) -> void:
         if not hit.is_empty(): target=hit.position+hit.normal*0.4
     camera.position=target if camera_mode==1 else camera.position.lerp(target,1-exp(-delta*7))
     camera.look_at(look)
-    city.update_streaming(actor.global_position)
+    streaming_timer += delta
+    if streaming_timer >= 0.20:
+        streaming_timer = 0.0
+        city.update_streaming(actor.global_position)
     if camera_mode != 1: camera.fov=lerpf(camera.fov,66.0,delta*3)
     if keypad_active:
         camera.global_position = keypad_camera_position
