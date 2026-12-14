@@ -267,6 +267,11 @@ func build_citizens() -> void:
         citizen.district_name = data.district
         citizen.route.assign(data.route)
         citizen.home_position = data.route[0]
+        citizen.household_id = "HOME_" + str(data.name).to_upper()
+        citizen.occupation = str(data.get("occupation", "Shop worker" if data.district == "OLD QUARTER" else ("Dock worker" if data.district == "PORT MERIDIAN" else ("Service worker" if data.district == "DOWNTOWN" else "Local resident"))))
+        var resident_index: int = citizens.size()
+        citizen.sleep_start_hour = 21 if resident_index % 3 == 0 else (23 if resident_index % 3 == 1 else 22)
+        citizen.wake_hour = 5 if resident_index % 3 == 0 else (7 if resident_index % 3 == 1 else 6)
         if data.has("speed"):
             citizen.walk_speed = data.speed
         if data.has("dialogue"):
