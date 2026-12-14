@@ -10,7 +10,6 @@ var modules: Array[Node3D] = []
 var interior_entries: Array[Vector3] = []
 var interior_rooms: Array[Node3D] = []
 var stream_elapsed: float = 0.0
-var interior_entries: Array[Vector3] = []
 
 func _ready() -> void:
     build()
