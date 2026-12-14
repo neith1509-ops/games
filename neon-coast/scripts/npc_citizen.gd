@@ -13,6 +13,7 @@ var active: bool = true
 var idle_left: float = 0.0
 var current_hour: int = 9
 var home_position: Vector3 = Vector3.ZERO
+var home_room: Node3D
 var sleeping: bool = false
 var social_timer: float = 0.0
 var conversation: Array[String] = []
@@ -91,6 +92,10 @@ func _process(delta: float) -> void:
         if is_instance_valid(visual):
             visual.move(0.0)
         return
+    if sleeping and is_instance_valid(home_room):
+        visible = home_room.visible
+    else:
+        visible = true
     if social_timer > 0.0:
         social_timer = maxf(0.0, social_timer - delta)
         speech_label.visible = social_timer > 0.0
