@@ -39,8 +39,10 @@ var recovering: float = 0
 var finish_result: Dictionary = {}
 var test_mode: bool = false
 var vip_access_granted: bool = false
-var vip_dialog: ConfirmationDialog
-var vip_code_input: LineEdit
+var keypad_active: bool = false
+var keypad_target: String = ""
+var keypad_focus_position: Vector3 = Vector3.ZERO
+var keypad_camera_position: Vector3 = Vector3.ZERO
 var citizen_dialog: AcceptDialog
 const VIP_ACCESS_CODE: String = "6742"
 
@@ -92,6 +94,8 @@ func _ready() -> void:
         traffic.append(car); traffic_ai.append(Driver.new(car,points,12.0+(i%4)*1.5))
     make_marker()
     hud=HUD.new(); add_child(hud); hud.action_requested.connect(on_action)
+    hud.keypad_submitted.connect(_on_keypad_submitted)
+    hud.keypad_cancelled.connect(_close_access_panel)
     _setup_vip_access()
     _setup_citizen_dialog()
     hud.map.player=player; hud.map.traffic=traffic
@@ -158,6 +162,18 @@ func make_marker() -> void:
     marker_ring.material_override=mat; marker.hide()
 
 func _unhandled_input(event: InputEvent) -> void:
+    if keypad_active:
+        if event is InputEventKey and event.pressed and not event.echo:
+            if event.keycode == KEY_ESCAPE:
+                _close_access_panel()
+            elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
+                hud.submit_keypad()
+            elif event.keycode == KEY_BACKSPACE:
+                hud.keypad_backspace()
+            elif event.unicode >= 48 and event.unicode <= 57:
+                hud.keypad_press_digit(String.chr(event.unicode))
+            get_viewport().set_input_as_handled()
+        return
     if event.is_action_pressed("pause"):
         on_action("pause",-1)
     elif event.is_action_pressed("camera") and in_vehicle: camera_mode=1-camera_mode
@@ -227,32 +243,46 @@ func on_action(action: String, index: int) -> void:
         "quit": get_tree().quit()
 
 func _setup_vip_access() -> void:
-    vip_dialog = ConfirmationDialog.new()
-    vip_dialog.title = "VELVET TIDE  /  VIP ACCESS"
-    vip_dialog.dialog_text = "Enter the four-digit access code. Access is restricted to the VIP lounge."
-    vip_code_input = LineEdit.new()
-    vip_code_input.placeholder_text = "4-digit code"
-    vip_code_input.max_length = 4
-    vip_code_input.secret = true
-    vip_code_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
-    vip_dialog.get_vbox().add_child(vip_code_input)
-    add_child(vip_dialog)
-    vip_dialog.confirmed.connect(_check_vip_code)
+    # Access is handled by the physical keypad panels and the HUD's custom numeric pad.
+    vip_access_granted = false
+
+func _open_access_panel(target: String, focus_position: Vector3) -> void:
+    if keypad_active or in_vehicle:
+        return
+    keypad_active = true
+    keypad_target = target
+    keypad_focus_position = focus_position
+    keypad_camera_position = focus_position + Vector3(-2.25, 0.55, 0.0)
+    hud.show_keypad(target)
+
+func _close_access_panel() -> void:
+    if not keypad_active:
+        return
+    keypad_active = false
+    keypad_target = ""
+    hud.close_keypad()
+    camera.fov = 66.0
 
 func _request_vip_access() -> void:
     if vip_access_granted:
-        hud.hint.text = "VIP ACCESS GRANTED"
+        hud.hint.text = "VIP ACCESS ALREADY GRANTED"
         return
-    vip_code_input.text = ""
-    vip_dialog.popup_centered(Vector2i(360, 190))
-    vip_code_input.grab_focus()
+    _open_access_panel("vip", Vector3(51.8, -6.05, 39.5))
 
-func _check_vip_code() -> void:
-    if vip_code_input.text.strip_edges() == VIP_ACCESS_CODE:
-        vip_access_granted = true
-        hud.hint.text = "VIP ACCESS GRANTED  /  VELVET TIDE"
+func _on_keypad_submitted(code: String, target: String) -> void:
+    if code == VIP_ACCESS_CODE:
+        if target == "club":
+            city.club.set_access_open("club", true)
+            on_foot.global_position = Vector3(16.0, -6.8, 48.0)
+            hud.hint.text = "VELVET TIDE  /  WELCOME INSIDE"
+        elif target == "vip":
+            vip_access_granted = true
+            city.club.set_access_open("vip", true)
+            on_foot.global_position = Vector3(59.0, -6.8, 39.5)
+            hud.hint.text = "VIP ACCESS GRANTED  /  VELVET TIDE"
     else:
-        hud.hint.text = "ACCESS DENIED  /  CHECK THE CODE"
+        hud.hint.text = "ACCESS DENIED  /  INCORRECT CODE"
+    _close_access_panel()
 
 
 func _setup_citizen_dialog() -> void:
@@ -285,7 +315,11 @@ func _inside_vip_zone(pos: Vector3) -> bool:
 
 func interact_world() -> void:
     if not in_vehicle and active_interior == null:
-        var vip_entry := Vector3(51.3, 0, 39.5)
+        var club_panel := Vector3(9.28, 1.45, 36.45)
+        if on_foot.global_position.distance_to(club_panel) <= 3.0:
+            _open_access_panel("club", club_panel)
+            return
+        var vip_entry := Vector3(53.3, -6.1, 39.5)
         if on_foot.global_position.distance_to(vip_entry) <= 3.2:
             _request_vip_access()
             return
@@ -527,4 +561,8 @@ func _process(delta: float) -> void:
     camera.look_at(look)
     city.update_streaming(actor.global_position)
     if camera_mode != 1: camera.fov=lerpf(camera.fov,66.0,delta*3)
+    if keypad_active:
+        camera.global_position = keypad_camera_position
+        camera.look_at(keypad_focus_position, Vector3.UP)
+        camera.fov = 38.0
     if marker.visible: marker_ring.rotate_y(delta*0.3)
