@@ -13,7 +13,8 @@ func _ready() -> void:
         "step_carpet": load("res://assets/audio/footstep-carpet.wav"),
         "step_leaves": load("res://assets/audio/footstep-leaves.ogg"),
         "door_open": load("res://assets/audio/door-open-creak.wav"),
-        "door_close": load("res://assets/audio/door-close.wav")
+        "door_close": load("res://assets/audio/door-close.wav"),
+        "jump": load("res://assets/audio/jump.wav")
     }
     for i in 5:
         var player := AudioStreamPlayer3D.new()

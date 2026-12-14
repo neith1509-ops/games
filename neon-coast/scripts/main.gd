@@ -134,6 +134,9 @@ func _ready() -> void:
         var surface: String = "wood" if active_interior != null else "concrete"
         world_audio.play_event("step", surface, on_foot.global_position + Vector3.UP * 0.12)
     )
+    on_foot.jumped.connect(func():
+        world_audio.play_event("jump", "concrete", on_foot.global_position + Vector3.UP * 0.12)
+    )
     apply_settings()
     hud.set_vehicle_mode(false)
     hud.show_home(career); get_tree().paused=true
