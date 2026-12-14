@@ -11,6 +11,7 @@ var step_timer: float = 0.0
 signal jumped
 signal footstep
 var avatar_id: String = "m01"
+var interaction_state: String = ""
 const MAX_STEP_HEIGHT: float = 0.38
 
 func _ready() -> void:
@@ -46,8 +47,13 @@ func _build_visual() -> void:
     body_root.curvy = false
     add_child(body_root)
 
+func set_interaction(value: String) -> void:
+    interaction_state = "" if interaction_state == value else value
+    velocity = Vector3.ZERO
+    if is_instance_valid(body_root): body_root.move(0.0)
+
 func _physics_process(delta: float) -> void:
-    if not enabled:
+    if not enabled or interaction_state != "":
         velocity = Vector3.ZERO
         if is_instance_valid(body_root): body_root.move(0.0)
         return

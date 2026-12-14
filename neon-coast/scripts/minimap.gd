@@ -23,8 +23,8 @@ func _gui_input(event: InputEvent) -> void:
         accept_event()
 
 func _draw() -> void:
-    var size: float = 340.0 if expanded else 210.0
-    var scale: float = 0.55 if expanded else 0.34
+    var size: float = 300.0 if expanded else 210.0
+    var scale: float = 0.46 if expanded else 0.34
     draw_style_box(background(),Rect2(Vector2.ZERO,Vector2(size,size)))
     draw_rect(Rect2(2,2,14,size-4),Color("256676"))
     for i in range(-3,4):

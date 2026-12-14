@@ -9,6 +9,7 @@ var traffic_routes: Array = []
 var modules: Array[Node3D] = []
 var interior_entries: Array[Vector3] = []
 var interior_rooms: Array[Node3D] = []
+var interactables: Array[Dictionary] = []
 var stream_elapsed: float = 0.0
 
 func _ready() -> void:
@@ -78,9 +79,8 @@ func build() -> void:
     make_sign(Vector3(-255,7,-80),"NEON COAST",Color("f8d39c"))
     make_sign(Vector3(105,12,-110),"MERIDIAN",Color("3dd3c6"))
     make_sign(Vector3(110,11,130),"PORT / 04",Color("f8d39c"))
-    # Garage marker is visible in free roam and on the minimap.
+     # Vehicle parking area remains available without a large GARAGE sign.
     Models.box(self,Vector3(-160,0.07,27),Vector3(13,0.08,9),Color("216e70"))
-    make_sign(Vector3(-160,4,30),"GARAGE",Color("65e6cf"))
     Models.batch_static(self)
     build_interiors()
 
@@ -216,6 +216,14 @@ func build_interiors() -> void:
         Models.solid(room, Vector3(-2.6,0.72,4.7), Vector3(3.6,1.2,0.75), Models.material(Color("8b8a80")))
         Models.solid(room, Vector3(-2.6,1.65,4.65), Vector3(3.6,0.65,0.5), Models.material(Color("b7a48a")))
         Models.solid(room, Vector3(-3.2,1.35,4.25), Vector3(0.75,0.08,0.65), dark)
+        # Compact bathroom corner with toilet, cistern, sink and mirror.
+        Models.solid(room, Vector3(-3.55,0.28,-4.75), Vector3(0.9,0.28,1.15), Models.material(Color("e4e1d8")))
+        Models.solid(room, Vector3(-3.55,0.72,-5.05), Vector3(0.82,0.62,0.78), Models.material(Color("f0eee7")))
+        Models.solid(room, Vector3(-4.35,0.88,-3.85), Vector3(0.95,0.12,0.62), Models.material(Color("d9dedb"),0.15))
+        Models.solid(room, Vector3(-4.35,1.45,-4.05), Vector3(0.72,0.9,0.08), Models.material(Color("78969a"),0.45))
+        interactables.append({"room":room,"position":Vector3(-4.05,0.0,-0.9),"action":"sofa"})
+        interactables.append({"room":room,"position":Vector3(3.45,0.0,-1.5),"action":"bed"})
+        interactables.append({"room":room,"position":Vector3(-3.55,0.0,-4.45),"action":"bathroom"})
 
 func update_streaming(center: Vector3) -> void:
     stream_elapsed += get_process_delta_time()

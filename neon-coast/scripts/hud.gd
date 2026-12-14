@@ -30,9 +30,9 @@ func _ready() -> void:
     theme.set_color("font_color","Button",Color("e7eeeb"))
     for type in ["normal","hover","pressed","focus","disabled"]:
         var style := StyleBoxFlat.new(); style.set_corner_radius_all(18); style.content_margin_left=16; style.content_margin_right=16; style.content_margin_top=9; style.content_margin_bottom=9
-        style.bg_color=Color("496b4a") if type in ["hover","focus","pressed"] else Color(0.035,0.055,0.05,0.88)
+        style.bg_color=Color("17666a") if type in ["hover","focus","pressed"] else Color(0.018,0.035,0.052,0.94)
         if type=="disabled": style.bg_color=Color("18241f")
-        style.border_color=Color("d5d1b8") if type=="focus" else Color("72816d"); style.set_border_width_all(1)
+        style.border_color=Color("e5b96b") if type=="focus" else Color("4d8585"); style.set_border_width_all(1.5)
         theme.set_stylebox(type,"Button",style)
     root.theme=theme
     dashboard=Control.new(); root.add_child(dashboard); dashboard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); dashboard.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -53,9 +53,9 @@ func _ready() -> void:
     overlay=Control.new(); root.add_child(overlay); overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     var blurred := ColorRect.new(); overlay.add_child(blurred); blurred.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     var blur_shader := Shader.new()
-    blur_shader.code = "shader_type canvas_item; uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap; void fragment(){ vec4 scene = textureLod(screen_texture, SCREEN_UV, 2.7); COLOR = vec4(mix(scene.rgb, vec3(0.20,0.055,0.24), 0.38), 0.94); }"
+    blur_shader.code = "shader_type canvas_item; uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap; void fragment(){ vec4 scene = textureLod(screen_texture, SCREEN_UV, 2.7); COLOR = vec4(mix(scene.rgb, vec3(0.035,0.12,0.14), 0.38), 0.94); }"
     var blur_material := ShaderMaterial.new(); blur_material.shader = blur_shader; blurred.material = blur_material
-    var ambient := ColorRect.new(); overlay.add_child(ambient); ambient.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ambient.color=Color(0.22,0.06,0.24,0.18)
+    var ambient := ColorRect.new(); overlay.add_child(ambient); ambient.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ambient.color=Color(0.02,0.24,0.25,0.16)
     var shade := ColorRect.new(); overlay.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); shade.color=Color(0.015,0.02,0.045,0.78)
     var panel := PanelContainer.new(); overlay.add_child(panel); panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER); panel.offset_left=-450; panel.offset_top=-310; panel.offset_right=450; panel.offset_bottom=310
     var backdrop := StyleBoxFlat.new(); backdrop.bg_color=Color(0.025,0.035,0.045,0.97); backdrop.set_corner_radius_all(10); backdrop.set_border_width_all(1); backdrop.border_color=Color("92734e"); backdrop.content_margin_left=30; backdrop.content_margin_right=30; backdrop.content_margin_top=24; backdrop.content_margin_bottom=24
@@ -97,14 +97,14 @@ func show_home(career, in_race: bool = false) -> void:
     button(character_row,"FEMALE  " + ("[SELECTED]" if selected_avatar.begins_with("f") else ""), "character",1)
     button(menu_box,"PLAY  /  " + ("RESUME RACE" if in_race else "FREE ROAM"),"resume")
     button(menu_box,"CAREER  /  Choose an event","career")
-    button(menu_box,"GARAGE  /  Cars & upgrades","garage")
+    button(menu_box,"HOME & PERSONAL SPACE","home")
     var row := HBoxContainer.new(); menu_box.add_child(row)
     button(row,"SOUND: ON" if career.sound else "SOUND: OFF","sound")
-    button(row,"GRAPHICS: LOW" if career.low_quality else "GRAPHICS: HIGH","quality")
+    button(row,"CITY MAP","map")
     button(row,"TOUCH: ON" if mobile else "TOUCH: OFF","touch")
     if not OS.has_feature("mobile"): button(row,"QUIT","quit")
-    label(menu_box,"WASD / ANALOG: MOVE   •   SHIFT: RUN   •   SPACE: JUMP\\nF: ENTER / EXIT VEHICLE   •   DRAG RIGHT SIDE: CAMERA   •   ESC: MENU",15)
-    label(menu_box,"SAN ANDREAS-INSPIRED STATUS DISPLAY  /  SIMPLE TOUCH CONTROLS",14).modulate=Color("99b4bd")
+    label(menu_box,"EXPLORE THE CITY  •  VISIT HOME  •  RELAX  •  DRIVE WHEN YOU WANT",15)
+    label(menu_box,"TAP THE MINIMAP TO OPEN THE FULL CITY MAP",14).modulate=Color("99b4bd")
     focus_first()
 
 func show_character_select(is_multiplayer: bool) -> void:
@@ -122,6 +122,10 @@ func show_character_select(is_multiplayer: bool) -> void:
     button(menu_box,"ENTER CITY","resume")
     button(menu_box,"BACK TO MODES","home")
     focus_first()
+
+func show_map_menu() -> void:
+    menu_page="map"; begin_menu("CITY MAP","Tap the minimap in the world to expand and inspect nearby streets and landmarks.")
+    button(menu_box,"BACK TO CITY","resume"); focus_first()
 
 func show_lan_menu() -> void:
     multiplayer_mode = true

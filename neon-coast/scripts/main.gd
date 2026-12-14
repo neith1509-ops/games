@@ -19,6 +19,7 @@ var traffic_ai: Array = []
 var racers: Array = []
 var hud: CanvasLayer
 var camera: Camera3D
+var cockpit_hands: Node3D
 var sunlight: DirectionalLight3D
 var engine_audio: AudioStreamPlayer
 var world_audio: Node
@@ -70,8 +71,13 @@ func _ready() -> void:
     city=City.new(); add_child(city)
     player=Vehicle.new(); player.is_player=true; add_child(player)
     player.configure(career.selected,career.level(career.selected)); player.respawn(Vector3(-160,0,25),Vector3.FORWARD)
-    on_foot=OnFoot.new(); add_child(on_foot); on_foot.global_position=Vector3(-156,0,25); on_foot.set_avatar(selected_avatar); on_foot.visible=false
+    player.visible=false; player.enabled=false
+    on_foot=OnFoot.new(); add_child(on_foot); on_foot.set_avatar(selected_avatar)
+    active_interior=city.interior_rooms[0]; active_interior.visible=true
+    on_foot.global_position=active_interior.global_position+Vector3(0,0,3.7); on_foot.visible=true; on_foot.enabled=true
+    in_vehicle=false
     camera=Camera3D.new(); add_child(camera); camera.current=true; camera.fov=68; camera.far=700
+    build_cockpit_hands()
     camera.position=player.position+Vector3(0,5,10); camera.look_at(player.position+Vector3(0,1,0))
     for i in mini(city.traffic_routes.size(),14):
         var car=Vehicle.new(); add_child(car); car.configure(i%3,0,Color.from_hsv(fmod(i*0.173,1),0.25,0.65))
@@ -88,8 +94,19 @@ func _ready() -> void:
     on_foot.jumped.connect(func(): world_audio.play_event("jump"))
     on_foot.footstep.connect(func(): world_audio.play_event("step"))
     apply_settings()
-    hud.set_vehicle_mode(true)
+    hud.set_vehicle_mode(false)
     hud.show_home(career); get_tree().paused=true
+
+func build_cockpit_hands() -> void:
+    cockpit_hands=Node3D.new(); cockpit_hands.name="CockpitHands"; camera.add_child(cockpit_hands)
+    var skin:=StandardMaterial3D.new(); skin.albedo_color=Color("b77f60"); skin.roughness=0.82
+    var sleeve:=StandardMaterial3D.new(); sleeve.albedo_color=Color("263b42"); sleeve.roughness=0.9
+    for side in [-1.0,1.0]:
+        var arm:=MeshInstance3D.new(); var arm_mesh:=CapsuleMesh.new(); arm_mesh.radius=0.065; arm_mesh.height=0.52; arm.mesh=arm_mesh; arm.material_override=sleeve
+        cockpit_hands.add_child(arm); arm.position=Vector3(side*0.25,-0.34,-0.58); arm.rotation.z=side*0.48
+        var hand:=MeshInstance3D.new(); var hand_mesh:=SphereMesh.new(); hand_mesh.radius=0.085; hand_mesh.height=0.13; hand.mesh=hand_mesh; hand.material_override=skin
+        cockpit_hands.add_child(hand); hand.position=Vector3(side*0.20,-0.27,-0.88)
+    cockpit_hands.visible=false
 
 func configure_input() -> void:
     var keys: Dictionary={"accelerate":[KEY_W,KEY_UP],"brake":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"handbrake":[KEY_SPACE],"run":[KEY_SHIFT,KEY_ALT],"camera":[KEY_C],"reset":[KEY_R],"pause":[KEY_ESCAPE],"career":[KEY_E],"vehicle_toggle":[KEY_F],"jump":[KEY_Q],"interact":[KEY_G],"slow":[KEY_CTRL]}
@@ -207,6 +224,10 @@ func interact_world() -> void:
         if is_instance_valid(world_audio): world_audio.play_event("door")
         return
     if active_interior != null:
+        for item in city.interactables:
+            if item.room == active_interior and on_foot.global_position.distance_to(active_interior.to_global(item.position)) <= 2.7:
+                on_foot.set_interaction(item.action)
+                return
         active_interior.visible = false
         on_foot.global_position = outside_position
         active_interior = null
@@ -375,11 +396,11 @@ $%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars(
 %02d:%05.2f  •  CHECKPOINT %s / %s" % [place(),lap,Catalog.EVENTS[active_event].laps,int(race_time/60),fmod(race_time,60),passed+1,route.size()*Catalog.EVENTS[active_event].laps]
         hud.hint.text="FOLLOW THE GOLD RINGS  /  R: recover (+3 seconds)"
     else:
-        hud.race_label.text="FREE ROAM / MERIDIAN"
+        hud.race_label.text="CITY LIFE / MERIDIAN"
         if in_vehicle:
             hud.hint.text="CAM: SWITCH VIEW    /    F: EXIT VEHICLE"
         elif active_interior != null:
-            hud.hint.text="TAP USE TO LEAVE THE HOUSE"
+            hud.hint.text="TAP USE NEAR SOFA, BED OR BATHROOM  /  EXIT HOME"
         else:
             var near_door: bool = false
             for room in city.interior_rooms:
@@ -387,7 +408,7 @@ $%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars(
                 if on_foot.global_position.distance_to(entrance) <= 5.0:
                     near_door = true
                     break
-            hud.hint.text="TAP USE TO ENTER HOUSE" if near_door else "SHIFT: RUN    /    TAP USE NEAR A DOOR"
+            hud.hint.text="TAP USE TO ENTER HOME" if near_door else "EXPLORE THE CITY  /  TAP USE AT HOME OR CAR"
     hud.map.queue_redraw()
 
 func _process(delta: float) -> void:
@@ -395,13 +416,13 @@ func _process(delta: float) -> void:
     var actor: Node3D=player if in_vehicle else on_foot
     var forward: Vector3=-actor.global_transform.basis.z
     var actor_speed: float=absf(player.speed) if in_vehicle else 0.0
-    var look: Vector3=actor.position+Vector3.UP*(1.22 if in_vehicle else 1.28)
-    var distance: float = (5.4 + actor_speed * 0.012) if in_vehicle else 3.75
-    var height: float = 2.0 if in_vehicle else 1.72
+    var look: Vector3=actor.position+Vector3.UP*(1.18 if in_vehicle else 1.12)
+    var distance: float = (4.7 + actor_speed * 0.010) if in_vehicle else 2.25
+    var height: float = 1.45 if in_vehicle else 1.12
     var orbit_offset: Vector3 = Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)
     var target: Vector3 = actor.position + orbit_offset
     if camera_mode==1:
-        target=actor.position+Vector3.UP*(1.24 if in_vehicle else 1.58)+forward*(0.12 if in_vehicle else 0.08)
+        target=actor.position+Vector3.UP*(1.20 if in_vehicle else 1.52)+actor.global_transform.basis.x*(-0.34 if in_vehicle else 0.0)+forward*(0.18 if in_vehicle else 0.08)
         var first_person_forward: Vector3 = forward.rotated(Vector3.UP,camera_orbit_yaw)
         look=target+first_person_forward*40+Vector3.UP*camera_orbit_pitch*22
         camera.fov=lerpf(camera.fov,74.0,delta*8)
@@ -409,6 +430,7 @@ func _process(delta: float) -> void:
     else:
         if is_instance_valid(on_foot.body_root): on_foot.body_root.visible=true
         if is_instance_valid(player.model): player.model.visible=true
+    if is_instance_valid(cockpit_hands): cockpit_hands.visible = camera_mode==1 and in_vehicle
     if camera_mode==2 and in_vehicle:
         target=actor.position-forward*4+Vector3.UP*20; look=actor.position+forward*1.4
     elif not in_vehicle:
