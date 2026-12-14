@@ -328,7 +328,7 @@ func _inside_vip_zone(pos: Vector3) -> bool:
 
 func interact_world() -> void:
     if not in_vehicle and active_interior == null:
-        var club_panel := Vector3(8.8, 1.45, 36.45)
+        var club_panel := Vector3(9.6, 1.45, 34.8)
         if on_foot.global_position.distance_to(club_panel) <= 3.0:
             _open_access_panel("club", club_panel)
             return
