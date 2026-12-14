@@ -1,17 +1,22 @@
 extends Node3D
-## Lightweight city resident: waypoint routine plus contextual conversation.
+## Lightweight resident with a daily schedule, a home bed, and contextual dialogue.
 const Character = preload("res://scripts/character.gd")
 
 var resident_name: String = "Resident"
 var avatar_id: String = "m01"
 var district_name: String = "DOWNTOWN"
 var route: Array[Vector3] = []
-var target_index: int = 0
+var target_index: int = 1
 var walk_speed: float = 1.35
 var visual: Node3D
 var active: bool = true
 var idle_left: float = 0.0
+var current_hour: int = 9
+var home_position: Vector3 = Vector3.ZERO
+var sleeping: bool = false
+var social_timer: float = 0.0
 var conversation: Array[String] = []
+var bed: Node3D
 
 func _ready() -> void:
     visual = Character.new()
@@ -19,30 +24,83 @@ func _ready() -> void:
     visual.curvy = avatar_id.begins_with("f")
     add_child(visual)
     visual.position = Vector3.ZERO
-    if route.size() > 1:
-        global_position = route[0]
+    _build_home_bed()
     conversation = [
         "The city feels different depending on the hour.",
         "I usually walk around this district. There is always something happening.",
         "Have you visited the park and the market nearby?"
     ]
 
+func _build_home_bed() -> void:
+    bed = Node3D.new()
+    bed.name = "ResidentBed"
+    add_child(bed)
+    var frame := StandardMaterial3D.new()
+    frame.albedo_color = Color("594536")
+    frame.roughness = 0.9
+    var mattress := StandardMaterial3D.new()
+    mattress.albedo_color = Color("c8c1b2")
+    mattress.roughness = 1.0
+    _bed_part(Vector3(0, 0.20, 0), Vector3(1.65, 0.28, 2.15), frame)
+    _bed_part(Vector3(0, 0.40, 0), Vector3(1.58, 0.16, 2.05), mattress)
+    _bed_part(Vector3(0, 0.52, -0.72), Vector3(1.25, 0.12, 0.42), mattress)
+    for x in [-0.72, 0.72]:
+        for z in [-0.92, 0.92]:
+            _bed_part(Vector3(x, 0.10, z), Vector3(0.12, 0.20, 0.12), frame)
+    bed.visible = false
+
+func _bed_part(pos: Vector3, size: Vector3, material: Material) -> void:
+    var mesh := MeshInstance3D.new()
+    var shape := BoxMesh.new()
+    shape.size = size
+    mesh.mesh = shape
+    mesh.material_override = material
+    mesh.position = pos
+    bed.add_child(mesh)
+
+func set_world_hour(hour: int) -> void:
+    current_hour = hour
+    var should_sleep: bool = hour >= 22 or hour < 6
+    if should_sleep != sleeping:
+        sleeping = should_sleep
+        idle_left = 0.0
+        if sleeping:
+            target_index = 0
+        else:
+            target_index = 1 if route.size() > 1 else 0
+            bed.hide()
+            visual.rotation = Vector3.ZERO
+            visual.position = Vector3.ZERO
+
 func _process(delta: float) -> void:
-    if not active or route.size() < 2:
+    if not active or route.is_empty():
         if is_instance_valid(visual):
             visual.move(0.0)
+        return
+    if social_timer > 0.0:
+        social_timer = maxf(0.0, social_timer - delta)
+        visual.move(0.0)
         return
     if idle_left > 0.0:
         idle_left = maxf(0.0, idle_left - delta)
         visual.move(0.0)
         return
-    var destination: Vector3 = route[target_index]
+    var destination: Vector3 = home_position if sleeping else route[target_index % route.size()]
     var offset: Vector3 = destination - global_position
     offset.y = 0.0
-    if offset.length() < 0.8:
+    if offset.length() < 0.75:
+        if sleeping:
+            bed.show()
+            visual.position = Vector3(0, 0.56, 0)
+            visual.rotation = Vector3(PI / 2.0, 0, 0)
+            visual.move(0.0)
+            return
         target_index = (target_index + 1) % route.size()
-        idle_left = randf_range(1.0, 3.5)
+        idle_left = randf_range(2.0, 5.0)
         return
+    bed.hide()
+    visual.rotation = Vector3.ZERO
+    visual.position = Vector3.ZERO
     var direction: Vector3 = offset.normalized()
     global_position += direction * walk_speed * delta
     rotation.y = atan2(direction.x, direction.z)
@@ -53,11 +111,30 @@ func set_active(value: bool) -> void:
     visible = value
     set_process(value)
 
+func try_socialize(other: Node3D) -> bool:
+    if not is_instance_valid(other) or other == self or social_timer > 0.0:
+        return false
+    if current_hour < 7 or current_hour >= 22:
+        return false
+    if global_position.distance_to(other.global_position) > 2.4:
+        return false
+    social_timer = randf_range(2.5, 4.5)
+    if other.has_method("receive_social"):
+        other.receive_social()
+    return true
+
+func receive_social() -> void:
+    social_timer = maxf(social_timer, 3.0)
+
 func get_dialogue(hour: int) -> String:
-    if hour >= 21 or hour < 6:
-        return "%s: It's late. Most of the neighborhood is quiet now." % resident_name
+    if hour >= 22 or hour < 6:
+        return "%s: I'm heading to bed. It's quiet in %s at this hour." % [resident_name, district_name]
     if hour >= 6 and hour < 11:
         return "%s: Good morning! The streets are waking up." % resident_name
+    if hour >= 12 and hour < 14:
+        return "%s: Taking a short break before heading back out." % resident_name
+    if hour >= 18 and hour < 22:
+        return "%s: The day is winding down. I'll be home later." % resident_name
     if district_name == "OLD QUARTER":
         return "%s: The old quarter has some of the best little shops in town." % resident_name
     if district_name == "SUNSET BEACH":
