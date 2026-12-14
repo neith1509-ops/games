@@ -195,7 +195,7 @@ func on_action(action: String, index: int) -> void:
         "camera":
             if in_vehicle: camera_mode=1-camera_mode
         "map":
-            hud.hide_menu(); get_tree().paused=false; hud.map.set_expanded(true)
+            hud.hide_menu(); get_tree().paused=false; hud.map.call("set_expanded",true)
         "single":
             hud.show_character_select(false)
         "character":
