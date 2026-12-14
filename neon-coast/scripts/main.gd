@@ -330,7 +330,7 @@ func _physics_process(delta: float) -> void:
         player.throttle=Input.get_action_strength("accelerate")-Input.get_action_strength("brake")
         player.steering=Input.get_axis("left","right"); player.handbrake=Input.is_action_pressed("handbrake") or Input.is_action_pressed("slow"); player.boost=Input.is_action_pressed("boost")
     else:
-        player.throttle=0; player.steering=0; player.handbrake=false; player.boost=false
+        player.throttle=0; player.steering=0; player.handbrake=false
     for driver in traffic_ai: driver.step(delta)
     if active_event>=0:
         if countdown_time>0:

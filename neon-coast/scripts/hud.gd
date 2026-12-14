@@ -40,7 +40,7 @@ func _ready() -> void:
     var title := label(left,"L E R O Y  /  MERIDIAN",22); title.modulate=Color("d9c6a2")
     stats=label(left,"",17)
     race_label=label(left,"",18)
-    map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,140); map.custom_minimum_size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_STOP
+    map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,140); map.custom_minimum_size=Vector2(210,210); map.size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_STOP
     var controls := HBoxContainer.new(); dashboard.add_child(controls); controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls.offset_left=-620; controls.offset_top=22; controls.offset_right=-20; controls.offset_bottom=68
     button(controls,"CAMERA","camera"); button(controls,"1ST PERSON","first_person"); button(controls,"ENTER / EXIT","vehicle_toggle"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
     var lower := VBoxContainer.new(); dashboard.add_child(lower); lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); lower.offset_left=-260; lower.offset_top=-176 if not mobile else -370; lower.offset_right=-34; lower.offset_bottom=-36 if not mobile else -230; lower.custom_minimum_size=Vector2(226,140)
@@ -50,7 +50,11 @@ func _ready() -> void:
     countdown=Label.new(); dashboard.add_child(countdown); countdown.set_anchors_and_offsets_preset(Control.PRESET_CENTER); countdown.offset_left=-200; countdown.offset_top=-120; countdown.offset_right=200; countdown.offset_bottom=40; countdown.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; countdown.add_theme_font_size_override("font_size",70); countdown.modulate=Color("ffce90")
     touch=Touch.new(); root.add_child(touch); touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     overlay=Control.new(); root.add_child(overlay); overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    var ambient := ColorRect.new(); overlay.add_child(ambient); ambient.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ambient.color=Color(0.22,0.06,0.24,0.22)
+    var blurred := ColorRect.new(); overlay.add_child(blurred); blurred.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    var blur_shader := Shader.new()
+    blur_shader.code = "shader_type canvas_item; uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap; void fragment(){ vec4 scene = textureLod(screen_texture, SCREEN_UV, 2.7); COLOR = vec4(mix(scene.rgb, vec3(0.20,0.055,0.24), 0.38), 0.94); }"
+    var blur_material := ShaderMaterial.new(); blur_material.shader = blur_shader; blurred.material = blur_material
+    var ambient := ColorRect.new(); overlay.add_child(ambient); ambient.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ambient.color=Color(0.22,0.06,0.24,0.18)
     var shade := ColorRect.new(); overlay.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); shade.color=Color(0.015,0.02,0.045,0.78)
     var panel := PanelContainer.new(); overlay.add_child(panel); panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER); panel.offset_left=-450; panel.offset_top=-310; panel.offset_right=450; panel.offset_bottom=310
     var backdrop := StyleBoxFlat.new(); backdrop.bg_color=Color(0.025,0.035,0.045,0.97); backdrop.set_corner_radius_all(10); backdrop.set_border_width_all(1); backdrop.border_color=Color("92734e"); backdrop.content_margin_left=30; backdrop.content_margin_right=30; backdrop.content_margin_top=24; backdrop.content_margin_bottom=24

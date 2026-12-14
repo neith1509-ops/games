@@ -8,15 +8,16 @@ var landmarks: Array = []
 var expanded: bool = false
 
 func point(pos: Vector3) -> Vector2:
-    var size: float = 340.0 if expanded else 210.0
-    var scale: float = 0.55 if expanded else 0.34
+    var size: float = 300.0 if expanded else 210.0
+    var scale: float = 0.46 if expanded else 0.34
     var origin := player.global_position if is_instance_valid(player) else Vector3.ZERO
     return Vector2(size*0.5,size*0.5)+Vector2(pos.x-origin.x,pos.z-origin.z)*scale
 
 func _gui_input(event: InputEvent) -> void:
     if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
         expanded = not expanded
-        custom_minimum_size = Vector2(340,340) if expanded else Vector2(210,210)
+        custom_minimum_size = Vector2(300,300) if expanded else Vector2(210,210)
+        size = custom_minimum_size
         queue_redraw()
         accept_event()
 

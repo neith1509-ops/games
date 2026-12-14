@@ -47,6 +47,8 @@ func build() -> void:
                 club = Club.new(); block.add_child(club)
             elif ix==-1 and iz==0:
                 park(block)
+            elif ix==-1 and iz==-1:
+                market(block)
             elif district==2:
                 Models.building(block,Vector3(0,0.3,3),Vector3(40,9,35),Color("9c9180"),2)
                 for c in range(4):
@@ -81,6 +83,22 @@ func build() -> void:
     make_sign(Vector3(-160,4,30),"GARAGE",Color("65e6cf"))
     Models.batch_static(self)
     build_interiors()
+
+func market(block: Node3D) -> void:
+    var wall := Models.pbr("facade_plaster",2.0,Color("d7c5a7"))
+    var trim := Models.material(Color("342c2a"),0.65)
+    var glass := Models.material(Color("6c9aa3"),0.18)
+    Models.solid(block,Vector3(0,4.2,0),Vector3(18,8.4,15),wall,true)
+    Models.solid(block,Vector3(0,8.5,0),Vector3(19,0.35,16),Models.pbr("roof",2.0,Color("3a2d3e")),true)
+    Models.solid(block,Vector3(0,2.1,-7.65),Vector3(17,4.2,0.25),trim,true)
+    for x in [-5.2,5.2]:
+        Models.solid(block,Vector3(x,3.2,-7.82),Vector3(4.2,2.4,0.08),glass)
+        Models.solid(block,Vector3(x,4.45,-7.9),Vector3(4.35,0.12,0.12),trim)
+    Models.solid(block,Vector3(0,2.0,-7.9),Vector3(2.0,4.0,0.12),trim,true)
+    Models.solid(block,Vector3(0,2.0,-8.0),Vector3(1.45,3.3,0.06),glass)
+    Models.solid(block,Vector3(0,5.0,-8.2),Vector3(17.5,0.35,1.4),Models.material(Color("8e365c")))
+    make_sign(Vector3(0,6.3,-8.3),"MERCADINHO",Color("ffe3a6"))
+    Models.solid(block,Vector3(0,0.18,-11.0),Vector3(8,0.3,5),Models.pbr("sidewalk",2.0),true)
 
 func furnish(block: Node3D) -> void:
     var iron := Models.material(Color("272d30"),0.7)
