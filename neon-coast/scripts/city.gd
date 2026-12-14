@@ -169,7 +169,14 @@ static func on_road(pos: Vector3) -> bool:
     return absf(pos.x-roundf(pos.x/80)*80)<9 or absf(pos.z-roundf(pos.z/80)*80)<9
 
 func build_interiors() -> void:
-    for entry in [Vector3(-120.0, 0.0, 43.0), Vector3(42.0, 0.0, 123.0)]:
+    var home_entries: Array[Dictionary] = [
+        {"district":"OLD QUARTER","position":Vector3(-52.0,0.0,-52.0)},
+        {"district":"SUNSET BEACH","position":Vector3(-220.0,0.0,-52.0)},
+        {"district":"DOWNTOWN","position":Vector3(75.0,0.0,-48.0)},
+        {"district":"PORT MERIDIAN","position":Vector3(125.0,0.0,105.0)}
+    ]
+    for home_data in home_entries:
+        var entry: Vector3 = home_data.position
         interior_entries.append(entry)
         var room := Node3D.new()
         room.name = "Interior_" + str(interior_entries.size())
@@ -178,6 +185,8 @@ func build_interiors() -> void:
         room.visible = false
         room.set_meta("interior_room", true)
         room.set_meta("entrance_position", entry)
+        room.set_meta("district_name", home_data.district)
+        room.set_meta("household_id", "HOME_" + str(home_data.district).to_upper())
         interior_rooms.append(room)
         # Visible front door and frame at each house entrance. The on-screen USE action opens it.
         var frame_mat := Models.material(Color("3c3028"), 0.1)
@@ -268,8 +277,15 @@ func build_citizens() -> void:
         citizen.avatar_id = data.avatar
         citizen.district_name = data.district
         citizen.route.assign(data.route)
-        citizen.home_position = data.route[0]
-        citizen.household_id = "HOME_" + str(data.name).to_upper()
+        citizen.household_id = "HOME_" + str(data.district).to_upper()
+        citizen.home_room = null
+        for room in interior_rooms:
+            if room.get_meta("district_name", "") == data.district:
+                citizen.home_room = room
+                citizen.home_position = room.global_position + Vector3(3.45, 0.2, -1.5)
+                break
+        if citizen.home_room == null:
+            citizen.home_position = data.route[0]
         citizen.occupation = str(data.get("occupation", "Shop worker" if data.district == "OLD QUARTER" else ("Dock worker" if data.district == "PORT MERIDIAN" else ("Service worker" if data.district == "DOWNTOWN" else "Local resident"))))
         var resident_index: int = citizens.size()
         citizen.sleep_start_hour = 21 if resident_index % 3 == 0 else (23 if resident_index % 3 == 1 else 22)
