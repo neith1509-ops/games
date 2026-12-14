@@ -250,7 +250,15 @@ func build_citizens() -> void:
         {"name":"Noah","avatar":"m01","district":"DOWNTOWN","route":[Vector3(75,0.2,-48),Vector3(84,0.2,-48),Vector3(84,0.2,-38),Vector3(75,0.2,-38)]},
         {"name":"Asha","avatar":"f01","district":"DOWNTOWN","route":[Vector3(110,0.2,35),Vector3(120,0.2,35),Vector3(120,0.2,45),Vector3(110,0.2,45)]},
         {"name":"Imran","avatar":"m02","district":"PORT MERIDIAN","route":[Vector3(125,0.2,105),Vector3(135,0.2,105),Vector3(135,0.2,115),Vector3(125,0.2,115)]},
-        {"name":"Sara","avatar":"f03","district":"PORT MERIDIAN","route":[Vector3(175,0.2,55),Vector3(185,0.2,55),Vector3(185,0.2,65),Vector3(175,0.2,65)]}
+        {"name":"Sara","avatar":"f03","district":"PORT MERIDIAN","route":[Vector3(175,0.2,55),Vector3(185,0.2,55),Vector3(185,0.2,65),Vector3(175,0.2,65)]},
+        {"name":"Elena","avatar":"f01","district":"OLD QUARTER","speed":1.15,"dialogue":["I know most shopkeepers around here.","The bakery opens early. I stop there on my way to work.","This street is quieter in the afternoon."],"route":[Vector3(-52,0.2,12),Vector3(-38,0.2,12),Vector3(-38,0.2,22),Vector3(-52,0.2,22)]},
+        {"name":"Mateo","avatar":"m02","district":"OLD QUARTER","speed":1.55,"dialogue":["I take the long route when the weather is good.","Have you noticed the old buildings around the square?","I'm meeting a friend nearby."],"route":[Vector3(-18,0.2,12),Vector3(-8,0.2,12),Vector3(-8,0.2,22),Vector3(-18,0.2,22)]},
+        {"name":"Priya","avatar":"f03","district":"SUNSET BEACH","speed":1.25,"dialogue":["The waterfront is my favourite place to unwind.","I usually come out for a walk before sunset.","The breeze is lovely today."],"route":[Vector3(-220,0.2,-52),Vector3(-205,0.2,-52),Vector3(-205,0.2,-40),Vector3(-220,0.2,-40)]},
+        {"name":"Lucas","avatar":"m01","district":"SUNSET BEACH","speed":1.7,"dialogue":["I jog around these blocks most mornings.","The beach road gets busy later in the day.","I'm just getting some fresh air."],"route":[Vector3(-180,0.2,35),Vector3(-165,0.2,35),Vector3(-165,0.2,48),Vector3(-180,0.2,48)]},
+        {"name":"Amara","avatar":"f01","district":"DOWNTOWN","speed":1.2,"dialogue":["I work nearby, so I know this area well.","There are always new faces downtown.","I'm on my lunch break."],"route":[Vector3(28,0.2,-55),Vector3(42,0.2,-55),Vector3(42,0.2,-43),Vector3(28,0.2,-43)]},
+        {"name":"Ethan","avatar":"m02","district":"DOWNTOWN","speed":1.6,"dialogue":["Traffic is getting heavier around here.","I like walking instead of driving when I can.","The shops stay busy well into the evening."],"route":[Vector3(105,0.2,-55),Vector3(120,0.2,-55),Vector3(120,0.2,-43),Vector3(105,0.2,-43)]},
+        {"name":"Nora","avatar":"f03","district":"PORT MERIDIAN","speed":1.3,"dialogue":["The port has a different rhythm every day.","I come here to watch the boats come in.","Deliveries have kept everyone busy today."],"route":[Vector3(205,0.2,105),Vector3(218,0.2,105),Vector3(218,0.2,118),Vector3(205,0.2,118)]},
+        {"name":"Andre","avatar":"m01","district":"PORT MERIDIAN","speed":1.75,"dialogue":["I start work early near the docks.","The port road is quieter before noon.","I'm heading back toward the warehouses."],"route":[Vector3(150,0.2,175),Vector3(165,0.2,175),Vector3(165,0.2,188),Vector3(150,0.2,188)]}
     ]
     for data in residents:
         var citizen = Citizen.new()
@@ -259,6 +267,10 @@ func build_citizens() -> void:
         citizen.district_name = data.district
         citizen.route.assign(data.route)
         citizen.home_position = data.route[0]
+        if data.has("speed"):
+            citizen.walk_speed = data.speed
+        if data.has("dialogue"):
+            citizen.conversation.assign(data.dialogue)
         add_child(citizen)
         citizen.global_position = data.route[0]
         citizen.set_world_hour(world_hour)
