@@ -233,7 +233,7 @@ func _setup_vip_access() -> void:
     vip_code_input.max_length = 4
     vip_code_input.secret = true
     vip_code_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
-    vip_dialog.add_child(vip_code_input)
+    vip_dialog.get_vbox().add_child(vip_code_input)
     add_child(vip_dialog)
     vip_dialog.confirmed.connect(_check_vip_code)
 
