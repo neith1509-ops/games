@@ -425,6 +425,8 @@ func interact_world() -> void:
 
 func toggle_vehicle_mode() -> void:
     if active_event >= 0 or not is_instance_valid(on_foot): return
+    if not in_vehicle and on_foot.crouched:
+        on_foot.toggle_crouch()
     if in_vehicle:
         on_foot.global_position=player.global_position+player.global_transform.basis.x*2.4
         on_foot.rotation.y=player.rotation.y
@@ -444,6 +446,8 @@ func toggle_vehicle_mode() -> void:
     camera_mode=0
 
 func set_vehicle_mode(value: bool) -> void:
+    if value and is_instance_valid(on_foot) and on_foot.crouched:
+        on_foot.toggle_crouch()
     in_vehicle=value
     player.visible=value; player.enabled=value
     if value:
