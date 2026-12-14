@@ -11,7 +11,9 @@ var people: Node3D
 var speakers: Array = []
 var clock: float = 0.0
 var entry_door: MeshInstance3D
+var surface_door: MeshInstance3D
 var vip_door: MeshInstance3D
+var vip_room_doors: Array[MeshInstance3D] = []
 
 func _ready() -> void:
     _shell()
@@ -250,6 +252,9 @@ func _private_rooms() -> void:
         _block(Vector3(14.86, 2.95, z), Vector3(0.06, 0.06, 2.2), _glow(neon[i], 3.5))
         _block(Vector3(26.4, 2.6, z), Vector3(0.08, 0.1, 5.4), _glow(neon[i], 3.0))
         _sofa(Vector3(24.8, 0, z), PI / 2, velvet)
+        var room_door := Models.solid(self, Vector3(15.2, 1.4, z), Vector3(0.16, 2.2, 2.0), Models.material(Color("17131b"), 0.8), false)
+        vip_room_doors.append(room_door)
+        _make_access_panel(self, Vector3(14.2, 1.45, z), "PRIVATE LOUNGE")
         Models.cylinder(self, Vector3(21.4, FLOOR + 0.45, z + 1.7), 0.45, 0.06, Color("c79b4a"))
         _light(Vector3(20.5, 3.0, z), neon[i], 7.0, 1.6)
     _block(Vector3(21, 1.75, 26.5), Vector3(12, 3.5, 0.2), wall, true)
@@ -279,8 +284,8 @@ func _hidden_entrance() -> void:
     Models.solid(street, Vector3(-26.85, -3.55, 1.9), Vector3(0.16, 7.2, 14.0), dark, true)
     Models.solid(street, Vector3(-28.5, -7.12, 8.0), Vector3(3.0, 0.18, 1.8), concrete, true)
     # Camouflaged surface door and a physical illuminated keypad.
-    var hidden_door := Models.solid(street, Vector3(-30.95, 1.2, -5.2), Vector3(0.16, 2.35, 2.3), dark, false)
-    hidden_door.name = "DisguisedAlleyDoor"
+    surface_door = Models.solid(street, Vector3(-30.95, 1.2, -5.2), Vector3(0.16, 2.35, 2.3), dark, false)
+    surface_door.name = "DisguisedAlleyDoor"
     _make_access_panel(street, Vector3(-30.72, 1.45, -3.55), "SERVICE ACCESS")
     # The stairwell terminates at the club interior. The door is visual and is hidden on successful entry.
     entry_door = Models.solid(self, Vector3(-26.72, 1.4, 3.4), Vector3(0.16, 2.2, 2.8), metal, false)
@@ -324,10 +329,13 @@ func _make_access_panel(parent: Node3D, pos: Vector3, caption: String) -> void:
     panel.add_child(enter_key)
 
 func set_access_open(target: String, opened: bool) -> void:
-    if target == "club" and is_instance_valid(entry_door):
-        entry_door.visible = not opened
-    elif target == "vip" and is_instance_valid(vip_door):
-        vip_door.visible = not opened
+    if target == "club":
+        if is_instance_valid(entry_door): entry_door.visible = not opened
+        if is_instance_valid(surface_door): surface_door.visible = not opened
+    elif target == "vip":
+        if is_instance_valid(vip_door): vip_door.visible = not opened
+        for door in vip_room_doors:
+            if is_instance_valid(door): door.visible = not opened
 
 
 func _sound() -> void:
