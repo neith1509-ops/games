@@ -6,6 +6,14 @@ var route: Array = []
 var next_gate: int = 1
 var landmarks: Array = []
 var expanded: bool = false
+var compact_size := Vector2(164,164)
+var compact_position := Vector2(20,142)
+
+func set_compact(value: Vector2) -> void:
+    compact_size = value; compact_position = position if not expanded else Vector2(5,4)
+    if not expanded:
+        custom_minimum_size = value; size = value
+    queue_redraw()
 
 func _ready() -> void:
     clip_contents = true
@@ -13,15 +21,15 @@ func _ready() -> void:
 
 func set_expanded(value: bool) -> void:
     expanded = value
-    custom_minimum_size = Vector2(350,350) if expanded else Vector2(164,164)
+    custom_minimum_size = Vector2(350,350) if expanded else compact_size
     size = custom_minimum_size
     var viewport_size := get_viewport_rect().size
-    position = (viewport_size - size) * 0.5 if expanded else Vector2(20,142)
+    position = (viewport_size - size) * 0.5 if expanded else compact_position
     z_index = 20 if expanded else 0
     queue_redraw()
 
 func point(pos: Vector3) -> Vector2:
-    var size: float = 350.0 if expanded else 164.0
+    var size: float = 350.0 if expanded else compact_size.x
     var scale: float = 0.46 if expanded else 0.25
     var origin := player.global_position if is_instance_valid(player) else Vector3.ZERO
     return Vector2(size*0.5,size*0.5)+Vector2(pos.x-origin.x,pos.z-origin.z)*scale
@@ -32,7 +40,7 @@ func _gui_input(event: InputEvent) -> void:
         accept_event()
 
 func _draw() -> void:
-    var size: float = 350.0 if expanded else 164.0
+    var size: float = 350.0 if expanded else compact_size.x
     var scale: float = 0.48 if expanded else 0.25
     draw_style_box(background(),Rect2(Vector2.ZERO,Vector2(size,size)))
     draw_rect(Rect2(2,2,8,size-4),Color("256676"))
@@ -58,7 +66,7 @@ func _draw() -> void:
         if expanded: draw_string(ThemeDB.fallback_font,marker+Vector2(9,-7),place.name,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("fff4e6"))
     if route.size()>1:
         for i in route.size(): draw_line(point(route[i]),point(route[(i+1)%route.size()]),Color("f6bb73"),2,true)
-        draw_circle(point(route[next_gate%route.size()]),5,Color("fff4cc"))
+        draw_circle(point(route[next_gate%route.size()]),6,Color("16f016"))
     # Player arrow and landmarks replace the obsolete fixed garage marker.
     for car in traffic:
         if is_instance_valid(car): draw_circle(point(car.position),1.7,Color("8e9fa8"))
@@ -69,7 +77,7 @@ func _draw() -> void:
         var forward: Vector3 = -player.global_transform.basis.z
         var f := Vector2(forward.x,forward.z)
         var side := Vector2(-f.y,f.x)
-        draw_colored_polygon(PackedVector2Array([center+f*7,center-f*4+side*4,center-f*4-side*4]),Color("5bffe0"))
+        draw_colored_polygon(PackedVector2Array([center+f*7,center-f*4+side*4,center-f*4-side*4]),Color("ee1111"))
 
 func background() -> StyleBoxFlat:
     var style := StyleBoxFlat.new(); style.bg_color=Color(0.025,0.055,0.075,0.97)

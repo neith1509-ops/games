@@ -2,6 +2,8 @@ extends CanvasLayer
 signal action_requested(action: String, index: int)
 signal keypad_submitted(code: String, target: String)
 signal keypad_cancelled
+signal punch_thrown(direction: Vector2)
+var brand: Label
 const Catalog = preload("res://scripts/catalog.gd")
 const Minimap = preload("res://scripts/minimap.gd")
 const Touch = preload("res://scripts/touch_controls.gd")
@@ -52,7 +54,7 @@ func _ready() -> void:
     root.theme=theme
     dashboard=Control.new(); root.add_child(dashboard); dashboard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); dashboard.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var left := VBoxContainer.new(); dashboard.add_child(left); left.position=Vector2(26,20)
-    var title := label(left,"NEON / COAST",24); title.modulate=Color("6ee3cb")
+    brand = label(left,"LEROY",24); var title := brand; title.modulate=Color("6ee3cb")
     stats=label(left,"",17)
     race_label=label(left,"",18)
     map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,180); map.custom_minimum_size=Vector2(210,210); map.size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -71,6 +73,7 @@ func _ready() -> void:
     hint=Label.new(); dashboard.add_child(hint); hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); hint.offset_left=-460; hint.offset_top=-45; hint.offset_right=460; hint.offset_bottom=-15; hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; hint.add_theme_font_size_override("font_size",14)
     countdown=Label.new(); dashboard.add_child(countdown); countdown.set_anchors_and_offsets_preset(Control.PRESET_CENTER); countdown.offset_left=-200; countdown.offset_top=-120; countdown.offset_right=200; countdown.offset_bottom=40; countdown.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; countdown.add_theme_font_size_override("font_size",70); countdown.modulate=Color("ffce90")
     touch=Touch.new(); root.add_child(touch); touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); touch.action_tapped.connect(func(action: String): action_requested.emit(action,-1))
+    touch.punch_thrown.connect(func(direction: Vector2): punch_thrown.emit(direction))
     overlay=Control.new(); root.add_child(overlay); overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     var shade := ColorRect.new(); overlay.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); shade.color=Color(0.015,0.035,0.055,0.84)
     var panel := PanelContainer.new(); overlay.add_child(panel); panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER); panel.offset_left=-450; panel.offset_top=-310; panel.offset_right=450; panel.offset_bottom=310
@@ -205,7 +208,7 @@ func begin_menu(title: String, subtitle: String) -> void:
     overlay.show(); dashboard.hide(); touch.active=false; touch.clear(); touch.queue_redraw()
     if is_instance_valid(version_label): version_label.hide()
     for child in menu_box.get_children(): menu_box.remove_child(child); child.queue_free()
-    label(menu_box,"N E O N   /   C O A S T",15).modulate=Color("60dac5")
+    label(menu_box,"L E R O Y",15).modulate=Color("60dac5")
     label(menu_box,title,36)
     label(menu_box,subtitle,17).modulate=Color("99b4bd")
     menu_box.add_child(HSeparator.new())
@@ -233,6 +236,7 @@ func show_settings(career) -> void:
     button(menu_box, "HUD: " + ("VISIBLE" if hud_visible else "HIDDEN"), "hud")
     button(menu_box, "TOUCH CONTROLS: " + ("ON" if mobile else "OFF"), "touch")
     label(menu_box, "When the HUD is hidden, the MENU button stays available so you can restore it.", 15)
+    button(menu_box, "UNSTUCK / RESET POSITION", "reset")
     button(menu_box, "BACK", "home")
     focus_first()
 
@@ -254,6 +258,20 @@ func set_hud_visible(value: bool) -> void:
     for node in dashboard.get_children():
         if node != controls_row:
             node.visible = value
+    _apply_touch_layout()
+
+## The touch HUD follows the drawing: minimap, gear, menu, stick and action buttons only.
+func _apply_touch_layout() -> void:
+    if not mobile: return
+    controls_row.hide(); hint.hide(); vehicle_button.hide()
+    if is_instance_valid(stats): stats.get_parent().hide()
+    lower.visible = hud_visible and vehicle_mode
+    # Speed sits at the bottom centre, away from the drawn buttons.
+    lower.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+    lower.offset_left = -55; lower.offset_right = 55; lower.offset_top = -92; lower.offset_bottom = -12
+    touch.visible = true; touch.active = dashboard.visible and not overlay.visible
+    map.position = Vector2(5, 4)
+    map.set_compact(Vector2(202, 203))
 
 func show_career(career) -> void:
     menu_page="career"; begin_menu("CAREER / CITY SERIES","$%s  •  %s / 15 stars  •  Podium finishes unlock the next event." % [career.credits,career.stars()])
@@ -374,4 +392,5 @@ func set_vehicle_mode(value: bool) -> void:
     # Desktop gets one clear exit control; mobile uses the touch EXIT button instead.
     if is_instance_valid(vehicle_button): vehicle_button.visible = value and not mobile and hud_visible
     if is_instance_valid(touch): touch.set_vehicle_mode(value)
+    if is_instance_valid(dashboard) and dashboard.visible: _apply_touch_layout()
     if is_instance_valid(touch): touch.visible = hud_visible

@@ -109,6 +109,7 @@ func _ready() -> void:
     hud=HUD.new(); add_child(hud); hud.action_requested.connect(on_action)
     hud.keypad_submitted.connect(_on_keypad_submitted)
     hud.keypad_cancelled.connect(_close_access_panel)
+    hud.punch_thrown.connect(_on_punch_thrown)
     _setup_vip_access()
     _setup_citizen_dialog()
     hud.map.player=player; hud.map.traffic=traffic
@@ -235,6 +236,8 @@ func _notification(what: int) -> void:
 
 func on_action(action: String, index: int) -> void:
     match action:
+        "car":
+            _use_car()
         "crouch":
             if not in_vehicle and is_instance_valid(on_foot):
                 on_foot.toggle_crouch()
@@ -295,6 +298,37 @@ func on_action(action: String, index: int) -> void:
         "vehicle_toggle": interact_world()
         "interact": interact_world()
         "quit": get_tree().quit()
+
+## Drag direction on the fist button aims the punch relative to the camera.
+func _on_punch_thrown(direction: Vector2) -> void:
+    if in_vehicle or not on_foot.enabled: return
+    if direction.length() > 0.35:
+        var aim: Vector3 = Vector3(direction.x, 0, direction.y).rotated(Vector3.UP, camera_orbit_yaw)
+        on_foot.rotation.y = atan2(-aim.x, -aim.z)
+    on_foot.play_punch()
+
+func _use_car() -> void:
+    if active_event >= 0: return
+    toggle_vehicle_mode()
+    if is_instance_valid(world_audio): world_audio.play_event("door")
+
+## True when the hand button has something to act on.
+func can_interact() -> bool:
+    if in_vehicle or keypad_active: return false
+    if active_interior != null: return true
+    var here: Vector3 = on_foot.global_position
+    if here.distance_to(Vector3(9.6, 1.45, 34.8)) <= 3.0 or here.distance_to(Vector3(53.3, -6.1, 39.5)) <= 3.2: return true
+    for index in 3:
+        if here.distance_to(Vector3(54.2, -6.05, 50.0 + index * 6.6)) <= 3.0: return true
+    for citizen in city.citizens:
+        if is_instance_valid(citizen) and citizen.visible and here.distance_to(citizen.global_position) < 3.6: return true
+    for room in city.interior_rooms:
+        if here.distance_to(room.get_meta("entrance_position")) <= 5.0: return true
+    return false
+
+func can_use_car() -> bool:
+    if active_event >= 0: return false
+    return in_vehicle or on_foot.global_position.distance_to(player.global_position) <= 5.5
 
 func _setup_vip_access() -> void:
     # Access is handled by the physical keypad panels and the HUD's custom numeric pad.
@@ -456,7 +490,7 @@ func toggle_vehicle_mode() -> void:
         player.velocity=Vector3.ZERO; player.speed=0; player.throttle=0; player.steering=0
         on_foot.global_position=player.global_position+Vector3(0,0.48,0.15)
         on_foot.rotation.y=player.rotation.y
-        on_foot.enabled=false; on_foot.visible=true
+        on_foot.enabled=false; on_foot.visible=false
         in_vehicle=true
     hud.map.player=player if in_vehicle else on_foot
     hud.set_vehicle_mode(in_vehicle)
@@ -619,11 +653,13 @@ func _physics_process(delta: float) -> void:
             if active_event>=0 and race_time>480: finish_race(true)
     hud_refresh_timer += delta
     if hud_refresh_timer >= 0.10:
+        hud.touch.set_context(can_interact(), can_use_car())
+    if hud_refresh_timer >= 0.10:
         hud_refresh_timer = 0.0
         update_hud()
 
 func update_hud() -> void:
-    hud.speed_label.text="%03d" % int(absf(player.speed)*3.6) if in_vehicle else "WALK"
+    hud.speed_label.text="%03d" % int(absf(player.speed)*3.6) if in_vehicle else ""
     hud.stats.text="%s
 $%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars()]
     if active_event>=0:

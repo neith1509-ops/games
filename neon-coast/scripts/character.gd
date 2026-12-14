@@ -143,6 +143,9 @@ func _shape(instance: MeshInstance3D, skeleton: Skeleton3D) -> ArrayMesh:
                 offset += radial * float(profile[name]) * weight
             vertices[v] = point + offset
         arrays[Mesh.ARRAY_VERTEX] = vertices
+        # Empty custom channels come back typed wrong and make the surface fail to build.
+        for channel in range(Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM3 + 1):
+            arrays[channel] = null
         var flags: int = Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0
         result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
         var label: String = source.surface_get_material(surface).resource_name
