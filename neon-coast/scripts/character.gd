@@ -13,6 +13,7 @@ var routine: String = ""
 var animation: AnimationPlayer
 var ground_speed: Dictionary = {}
 var current: String = ""
+var crouch_modifier: SkeletonModifier3D
 
 func _ready() -> void:
     var model: Node3D = load(DIR + avatar + ".fbx").instantiate()
@@ -21,6 +22,9 @@ func _ready() -> void:
     model.rotation.y = PI
     var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
     var mesh: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
+    crouch_modifier = load("res://scripts/courier_crouch.gd").new()
+    crouch_modifier.name = "CrouchModifier"
+    skeleton.add_child(crouch_modifier)
     var key: String = "%s:%s:%s" % [avatar, curvy, outfit]
     if not meshes.has(key):
         meshes[key] = _shape(mesh, skeleton)
@@ -40,6 +44,10 @@ func _ready() -> void:
         animation.seek(randf() * animation.current_animation_length, true)
     else:
         move(0.0)
+
+func set_crouch(value: float) -> void:
+    if is_instance_valid(crouch_modifier):
+        crouch_modifier.amount = clampf(value, 0.0, 1.0)
 
 func move(speed: float) -> void:
     var wanted: String = "idle" if speed < 0.15 else ("walk" if speed < 2.6 else "run")
