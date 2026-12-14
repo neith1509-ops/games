@@ -8,6 +8,9 @@ const LIMIT: float = 280.0
 var traffic_routes: Array = []
 var modules: Array[Node3D] = []
 var interior_entries: Array[Vector3] = []
+var interior_rooms: Array[Node3D] = []
+var stream_elapsed: float = 0.0
+var interior_entries: Array[Vector3] = []
 
 func _ready() -> void:
     build()
@@ -79,6 +82,7 @@ func build() -> void:
     make_sign(Vector3(-160,4,30),"GARAGE",Color("65e6cf"))
     Models.batch_static(self)
     build_interiors()
+    build_interiors()
 
 func furnish(block: Node3D) -> void:
     var iron := Models.material(Color("272d30"),0.7)
@@ -140,6 +144,8 @@ func build_interiors() -> void:
         add_child(room)
         room.visible = false
         room.set_meta("interior_room", true)
+        room.set_meta("entrance_position", entry)
+        interior_rooms.append(room)
         var floor_mat := Models.pbr("wood", 2.5, Color("a7835f"))
         var wall_mat := Models.pbr("facade_plaster", 3.0, Color("d6c8b2"))
         var dark := Models.material(Color("343638"), 0.15)
@@ -158,3 +164,12 @@ func build_interiors() -> void:
         Models.solid(room, Vector3(-3.7,1.0,1.2), Vector3(1.3,1.8,0.7), Models.pbr("bark",1.0))
         Models.cylinder(room, Vector3(2.8,1.9,1.8), 0.08, 2.8, Color("6b6256"))
         Models.cylinder(room, Vector3(2.8,3.25,1.8), 0.42, 0.3, Color("e6c995"))
+
+func update_streaming(center: Vector3) -> void:
+    stream_elapsed += get_process_delta_time()
+    if stream_elapsed < 0.35:
+        return
+    stream_elapsed = 0.0
+    for block in modules:
+        var distance: float = Vector2(block.global_position.x-center.x, block.global_position.z-center.z).length()
+        block.visible = distance < 235.0
