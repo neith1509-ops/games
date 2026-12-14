@@ -36,6 +36,7 @@ func _draw() -> void:
     var scale: float = 0.48 if expanded else 0.25
     draw_style_box(background(),Rect2(Vector2.ZERO,Vector2(size,size)))
     draw_rect(Rect2(2,2,8,size-4),Color("256676"))
+    var origin: Vector3 = player.global_position if is_instance_valid(player) else Vector3.ZERO
     if expanded:
         for road in range(-3,4):
             var road_x := size*0.5 + (road*80.0-origin.x)*scale
@@ -43,7 +44,6 @@ func _draw() -> void:
             draw_rect(Rect2(road_x-5,8,10,size-16),Color("35434b"))
             draw_rect(Rect2(8,road_y-5,size-16,10),Color("35434b"))
         draw_rect(Rect2(10,10,size-20,size-20),Color(0,0,0,0),false,2.0)
-    var origin: Vector3 = player.global_position if is_instance_valid(player) else Vector3.ZERO
     var base_x: float = floorf(origin.x / 80.0) * 80.0
     var base_z: float = floorf(origin.z / 80.0) * 80.0
     for i in range(-3,4):
