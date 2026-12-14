@@ -92,10 +92,30 @@ static func car(parent: Node3D, color: Color, variant: int = 0) -> Dictionary:
     var wheels: Array = []
     for wheel in found:
         var placed: Transform3D = relative_transform(root, wheel)
-        var pivot := Node3D.new(); root.add_child(pivot); pivot.position = placed.origin
+        # Imported wheel pivots are not guaranteed to sit at tyre centre.
+        # Calculate the combined mesh bounds so the pivot spins around the tyre itself.
+        var wheel_bounds := AABB()
+        var has_bounds := false
+        for part in wheel.find_children("*", "MeshInstance3D", true, false):
+            if part.mesh == null: continue
+            var part_transform: Transform3D = relative_transform(wheel, part)
+            var bounds: AABB = part.get_aabb()
+            for corner_index in 8:
+                var corner := bounds.position
+                corner.x += bounds.size.x if (corner_index & 1) != 0 else 0.0
+                corner.y += bounds.size.y if (corner_index & 2) != 0 else 0.0
+                corner.z += bounds.size.z if (corner_index & 4) != 0 else 0.0
+                var point: Vector3 = part_transform * corner
+                if not has_bounds:
+                    wheel_bounds = AABB(point, Vector3.ZERO)
+                    has_bounds = true
+                else:
+                    wheel_bounds = wheel_bounds.expand(point)
+        var local_center: Vector3 = wheel_bounds.get_center() if has_bounds else Vector3.ZERO
+        var pivot := Node3D.new(); root.add_child(pivot); pivot.position = placed * local_center
         var spin := Node3D.new(); pivot.add_child(spin)
         wheel.get_parent().remove_child(wheel); wheel.owner = null; spin.add_child(wheel)
-        wheel.transform = Transform3D(placed.basis, Vector3.ZERO)
+        wheel.transform = Transform3D(placed.basis, -local_center)
         for pad in wheel.find_children("*BrakePad", "MeshInstance3D", true, false):
             var fixed: Transform3D = wheel.transform * pad.transform
             pad.get_parent().remove_child(pad); pad.owner = null; pivot.add_child(pad)
