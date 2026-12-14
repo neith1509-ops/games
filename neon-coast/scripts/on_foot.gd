@@ -1,50 +1,88 @@
 extends CharacterBody3D
-## On-foot controller; visuals and animation live in character.gd.
+## Third-person on-foot controller with camera-relative movement and a small curb step.
 const Character = preload("res://scripts/character.gd")
 var enabled: bool = false
 var walk_speed: float = 5.2
 var run_speed: float = 8.0
 var jump_velocity: float = 7.2
-var turn_speed: float = 8.0
+var turn_speed: float = 9.5
 var body_root: Node3D
+var avatar_id: String = "m01"
+const MAX_STEP_HEIGHT: float = 0.38
 
 func _ready() -> void:
     collision_layer = 4
     collision_mask = 1
-    floor_snap_length = 0.35
+    floor_snap_length = 0.48
+    floor_max_angle = deg_to_rad(52.0)
+    safe_margin = 0.025
     var collider := CollisionShape3D.new()
     var capsule := CapsuleShape3D.new()
-    capsule.radius = 0.38
-    capsule.height = 1.75
+    capsule.radius = 0.34
+    capsule.height = 1.72
     collider.shape = capsule
-    collider.position.y = 0.9
+    collider.position.y = 0.88
     add_child(collider)
+    _build_visual()
+
+func set_avatar(value: String) -> void:
+    if value not in ["m01", "m02", "f01", "f03", "f08"]:
+        value = "m01"
+    if avatar_id == value and is_instance_valid(body_root):
+        return
+    avatar_id = value
+    if is_inside_tree():
+        _build_visual()
+
+func _build_visual() -> void:
+    if is_instance_valid(body_root):
+        remove_child(body_root)
+        body_root.queue_free()
     body_root = Character.new()
-    body_root.avatar = "m01"
+    body_root.avatar = avatar_id
     body_root.curvy = false
     add_child(body_root)
 
 func _physics_process(delta: float) -> void:
     if not enabled:
         velocity = Vector3.ZERO
-        body_root.move(0.0)
+        if is_instance_valid(body_root): body_root.move(0.0)
         return
+
+    # The camera orbit is world-aligned. Movement uses that same heading,
+    # so turning the avatar never rotates the camera's movement frame.
+    var main := get_parent()
+    var yaw: float = main.camera_orbit_yaw if main != null and "camera_orbit_yaw" in main else 0.0
+    var camera_forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
+    var camera_right := Vector3(cos(yaw), 0.0, -sin(yaw))
     var forward_input := Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
     var side_input := Input.get_axis("left", "right")
-    var direction := -global_transform.basis.z * forward_input + global_transform.basis.x * side_input
-    direction.y = 0.0
+    var direction := camera_forward * forward_input + camera_right * side_input
     if direction.length() > 1.0:
         direction = direction.normalized()
+
     if direction.length() > 0.08:
         rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * turn_speed))
+
     var move_speed: float = run_speed if Input.is_action_pressed("run") else walk_speed
     velocity.x = direction.x * move_speed
     velocity.z = direction.z * move_speed
+
+    # Step up small sidewalk lips only when the raised forward path is clear.
+    if is_on_floor() and direction.length() > 0.08:
+        var motion := Vector3(velocity.x, 0.0, velocity.z) * delta
+        var raised := global_transform
+        raised.origin.y += MAX_STEP_HEIGHT
+        if test_move(global_transform, motion) and not test_move(raised, motion):
+            global_position.y += MAX_STEP_HEIGHT
+
     if Input.is_action_just_pressed("jump") and is_on_floor():
         velocity.y = jump_velocity
     if not is_on_floor():
         velocity.y -= 20.0 * delta
     else:
-        velocity.y = -0.4
+        velocity.y = -0.35
+
     move_and_slide()
-    body_root.move(Vector2(velocity.x, velocity.z).length())
+    if is_instance_valid(body_root):
+        body_root.move(Vector2(velocity.x, velocity.z).length())

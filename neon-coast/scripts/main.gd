@@ -32,6 +32,7 @@ var countdown_time: float = 0
 var camera_mode: int = 0
 var camera_orbit_yaw: float = 0.0
 var camera_orbit_pitch: float = 0.12
+var selected_avatar: String = "m01"
 var recovering: float = 0
 var finish_result: Dictionary = {}
 var test_mode: bool = false
@@ -44,7 +45,7 @@ func _ready() -> void:
     city=City.new(); add_child(city)
     player=Vehicle.new(); player.is_player=true; add_child(player)
     player.configure(career.selected,career.level(career.selected)); player.respawn(Vector3(-160,0,25),Vector3.FORWARD)
-    on_foot=OnFoot.new(); add_child(on_foot); on_foot.global_position=Vector3(-156,0,25); on_foot.visible=false
+    on_foot=OnFoot.new(); add_child(on_foot); on_foot.global_position=Vector3(-156,0,25); on_foot.set_avatar(selected_avatar); on_foot.visible=false
     camera=Camera3D.new(); add_child(camera); camera.current=true; camera.fov=68; camera.far=700
     camera.position=player.position+Vector3(0,5,10); camera.look_at(player.position+Vector3(0,1,0))
     for i in mini(city.traffic_routes.size(),14):
@@ -315,10 +316,10 @@ func _process(delta: float) -> void:
     var actor: Node3D=player if in_vehicle else on_foot
     var forward: Vector3=-actor.global_transform.basis.z
     var actor_speed: float=absf(player.speed) if in_vehicle else 0.0
-    var look: Vector3=actor.position+Vector3.UP*(1.3 if in_vehicle else 1.35)+forward*6
+    var look: Vector3=actor.position+Vector3.UP*(1.3 if in_vehicle else 1.35)
     var distance: float = (6.2 + actor_speed * 0.018) if in_vehicle else 4.8
     var height: float = 2.6 if in_vehicle else 2.25
-    var orbit_offset: Vector3 = actor.global_transform.basis * Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)
+    var orbit_offset: Vector3 = Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)
     var target: Vector3 = actor.position + orbit_offset
     if camera_mode==1:
         target=actor.position+Vector3.UP*(1.62 if in_vehicle else 1.55)+forward*0.55; look=target+forward*40

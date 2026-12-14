@@ -16,6 +16,7 @@ var nitro: ProgressBar
 var map: Control
 var touch: Control
 var menu_page: String = "home"
+var selected_avatar: String = "m01"
 var mobile: bool = OS.has_feature("mobile")
 
 func _ready() -> void:
@@ -33,7 +34,7 @@ func _ready() -> void:
     root.theme=theme
     dashboard=Control.new(); root.add_child(dashboard); dashboard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); dashboard.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var left := VBoxContainer.new(); dashboard.add_child(left); left.position=Vector2(26,20)
-    var title := label(left,"NEON COAST  /  MERIDIAN",22); title.modulate=Color("d9c6a2")
+    var title := label(left,"L E R O Y  /  MERIDIAN",22); title.modulate=Color("d9c6a2")
     stats=label(left,"",17)
     race_label=label(left,"",18)
     map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,140); map.custom_minimum_size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -49,7 +50,7 @@ func _ready() -> void:
     overlay=Control.new(); root.add_child(overlay); overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     var shade := ColorRect.new(); overlay.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); shade.color=Color(0.015,0.035,0.055,0.84)
     var panel := PanelContainer.new(); overlay.add_child(panel); panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER); panel.offset_left=-450; panel.offset_top=-310; panel.offset_right=450; panel.offset_bottom=310
-    var backdrop := StyleBoxFlat.new(); backdrop.bg_color=Color(0.035,0.08,0.12,0.96); backdrop.set_corner_radius_all(20); backdrop.set_border_width_all(1); backdrop.border_color=Color("34555e"); backdrop.content_margin_left=30; backdrop.content_margin_right=30; backdrop.content_margin_top=24; backdrop.content_margin_bottom=24
+    var backdrop := StyleBoxFlat.new(); backdrop.bg_color=Color(0.025,0.035,0.045,0.97); backdrop.set_corner_radius_all(10); backdrop.set_border_width_all(1); backdrop.border_color=Color("92734e"); backdrop.content_margin_left=30; backdrop.content_margin_right=30; backdrop.content_margin_top=24; backdrop.content_margin_bottom=24
     panel.add_theme_stylebox_override("panel",backdrop)
     var scroll := ScrollContainer.new(); panel.add_child(scroll); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
     menu_box=VBoxContainer.new(); scroll.add_child(menu_box); menu_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; menu_box.add_theme_constant_override("separation",12)
@@ -66,16 +67,20 @@ func button(parent: Node, text: String, action: String, index: int = -1, disable
 func begin_menu(title: String, subtitle: String) -> void:
     overlay.show(); dashboard.hide(); touch.active=false; touch.clear(); touch.queue_redraw()
     for child in menu_box.get_children(): menu_box.remove_child(child); child.queue_free()
-    label(menu_box,"N E O N   /   C O A S T",15).modulate=Color("60dac5")
+    label(menu_box,"L E R O Y   /   OPEN CITY",15).modulate=Color("e5b66f")
     label(menu_box,title,36)
     label(menu_box,subtitle,17).modulate=Color("99b4bd")
     menu_box.add_child(HSeparator.new())
 
 func show_home(career, in_race: bool = false) -> void:
     menu_page="home"
-    begin_menu("OWN THE STREETS.","An open city. Five events. One coast champion.")
+    begin_menu("LEROY","THE CITY IS YOURS. DRIVE, EXPLORE, MAKE YOUR NAME.")
     label(menu_box,"$%s     /     %s STARS     /     %s" % [career.credits,career.stars(),Catalog.VEHICLES[career.selected].name],18)
-    button(menu_box,"RESUME RACE" if in_race else "FREE ROAM  /  Explore Meridian","resume")
+    label(menu_box,"CHARACTER SELECT  /  Choose who enters the city",18).modulate=Color("e5b66f")
+    var character_row := HBoxContainer.new(); menu_box.add_child(character_row)
+    button(character_row,"MALE  " + ("[SELECTED]" if selected_avatar.begins_with("m") else ""), "character",0)
+    button(character_row,"FEMALE  " + ("[SELECTED]" if selected_avatar.begins_with("f") else ""), "character",1)
+    button(menu_box,"PLAY  /  " + ("RESUME RACE" if in_race else "FREE ROAM"),"resume")
     button(menu_box,"CAREER  /  Choose an event","career")
     button(menu_box,"GARAGE  /  Cars & upgrades","garage")
     var row := HBoxContainer.new(); menu_box.add_child(row)
@@ -84,7 +89,7 @@ func show_home(career, in_race: bool = false) -> void:
     button(row,"TOUCH: ON" if mobile else "TOUCH: OFF","touch")
     if not OS.has_feature("mobile"): button(row,"QUIT","quit")
     label(menu_box,"WASD / arrows: drive   •   Space: drift   •   Shift: nitro\nC: camera   •   F: enter/exit car   •   R: recover   •   Esc: menu   •   E: career\nGamepad: left stick, triggers, A drift, B nitro, Start menu",15)
-    label(menu_box,"Progress saves automatically. Start with Block Party to earn your first stars.",14).modulate=Color("99b4bd")
+    label(menu_box,"SAN ANDREAS-INSPIRED STATUS DISPLAY  /  SIMPLE TOUCH CONTROLS",14).modulate=Color("99b4bd")
     focus_first()
 
 func show_career(career) -> void:

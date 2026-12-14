@@ -96,8 +96,8 @@ func _draw() -> void:
         var style := StyleBoxFlat.new()
         style.set_corner_radius_all(22)
         style.set_border_width_all(1)
-        style.bg_color = Color(0.12,0.34,0.34,0.88) if action in fingers.values() else Color(0.025,0.055,0.075,0.58)
-        style.border_color = Color(0.72,0.82,0.68,0.72)
+        style.bg_color = Color(0.55,0.32,0.15,0.92) if action in fingers.values() else Color(0.025,0.035,0.045,0.68)
+        style.border_color = Color(0.82,0.68,0.46,0.82)
         draw_style_box(style, rect)
         var text: String = labels[action]
         var font := ThemeDB.fallback_font
