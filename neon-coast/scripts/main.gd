@@ -227,6 +227,9 @@ func _notification(what: int) -> void:
 
 func on_action(action: String, index: int) -> void:
     match action:
+        "crouch":
+            if not in_vehicle and is_instance_valid(on_foot):
+                on_foot.toggle_crouch()
         "resume":
             hud.hide_menu(); get_tree().paused=false
         "free":
