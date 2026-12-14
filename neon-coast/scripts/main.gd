@@ -38,6 +38,10 @@ var selected_avatar: String = "m01"
 var recovering: float = 0
 var finish_result: Dictionary = {}
 var test_mode: bool = false
+var vip_access_granted: bool = false
+var vip_dialog: ConfirmationDialog
+var vip_code_input: LineEdit
+const VIP_ACCESS_CODE: String = "6742"
 
 func start_lan_host() -> void:
     var peer := ENetMultiplayerPeer.new()
@@ -87,6 +91,7 @@ func _ready() -> void:
         traffic.append(car); traffic_ai.append(Driver.new(car,points,12.0+(i%4)*1.5))
     make_marker()
     hud=HUD.new(); add_child(hud); hud.action_requested.connect(on_action)
+    _setup_vip_access()
     hud.map.player=player; hud.map.traffic=traffic
     hud.map.landmarks = [{"name":"VELVET TIDE CLUB","position":Vector3(40,0,40),"color":Color("ff55ad")},{"name":"MERCADINHO","position":Vector3(-40,0,-48),"color":Color("f3c66e")}]
     engine_audio=EngineAudio.new(); engine_audio.car=player; add_child(engine_audio)
@@ -219,7 +224,45 @@ func on_action(action: String, index: int) -> void:
         "interact": interact_world()
         "quit": get_tree().quit()
 
+func _setup_vip_access() -> void:
+    vip_dialog = ConfirmationDialog.new()
+    vip_dialog.title = "VELVET TIDE  /  VIP ACCESS"
+    vip_dialog.dialog_text = "Enter the four-digit access code. Access is restricted to the VIP lounge."
+    vip_code_input = LineEdit.new()
+    vip_code_input.placeholder_text = "4-digit code"
+    vip_code_input.max_length = 4
+    vip_code_input.secret = true
+    vip_code_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+    vip_dialog.add_child(vip_code_input)
+    add_child(vip_dialog)
+    vip_dialog.confirmed.connect(_check_vip_code)
+
+func _request_vip_access() -> void:
+    if vip_access_granted:
+        hud.hint.text = "VIP ACCESS GRANTED"
+        return
+    vip_code_input.text = ""
+    vip_dialog.popup_centered(Vector2i(360, 190))
+    vip_code_input.grab_focus()
+
+func _check_vip_code() -> void:
+    if vip_code_input.text.strip_edges() == VIP_ACCESS_CODE:
+        vip_access_granted = true
+        hud.hint.text = "VIP ACCESS GRANTED  /  VELVET TIDE"
+    else:
+        hud.hint.text = "ACCESS DENIED  /  CHECK THE CODE"
+
+func _inside_vip_zone(pos: Vector3) -> bool:
+    # Club block origin is (40, 0, 40); VIP deck occupies local x 12.5..25.5 and z -6.5..5.5.
+    var local := pos - Vector3(40, 0, 40)
+    return local.x > 12.5 and local.x < 26.0 and local.z > -6.5 and local.z < 5.5
+
 func interact_world() -> void:
+    if not in_vehicle and active_interior == null:
+        var vip_entry := Vector3(51.3, 0, 39.5)
+        if on_foot.global_position.distance_to(vip_entry) <= 3.2:
+            _request_vip_access()
+            return
     if in_vehicle:
         toggle_vehicle_mode()
         if is_instance_valid(world_audio): world_audio.play_event("door")
@@ -375,6 +418,10 @@ func _physics_process(delta: float) -> void:
     else:
         player.throttle=0; player.steering=0; player.handbrake=false
     var focus_position: Vector3 = player.global_position if in_vehicle else on_foot.global_position
+    if not in_vehicle and not vip_access_granted and active_interior == null and _inside_vip_zone(on_foot.global_position):
+        on_foot.global_position = Vector3(51.3, 0.6, 39.5)
+        on_foot.velocity = Vector3.ZERO
+        hud.hint.text = "VIP AREA  /  PRESS USE AND ENTER THE ACCESS CODE"
     for driver in traffic_ai:
         var nearby: bool = driver.car.global_position.distance_to(focus_position) < 190.0
         if driver.car.visible != nearby: driver.car.visible = nearby
