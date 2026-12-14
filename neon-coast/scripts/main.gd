@@ -21,6 +21,8 @@ var hud: CanvasLayer
 var camera: Camera3D
 var cockpit_hands: Node3D
 var sunlight: DirectionalLight3D
+var world_environment: Environment
+var world_sky_material: ProceduralSkyMaterial
 var engine_audio: AudioStreamPlayer
 var world_audio: Node
 var marker: Node3D
@@ -134,26 +136,51 @@ func configure_input() -> void:
         var button:=InputEventJoypadButton.new(); button.button_index=entry[1]; InputMap.action_add_event(entry[0],button)
 
 func make_environment() -> void:
-    var environment:=WorldEnvironment.new(); var env:=Environment.new()
-    var sky:=Sky.new(); var material:=ProceduralSkyMaterial.new()
-    material.sky_top_color=Color("3f6f9e"); material.sky_horizon_color=Color("e9b992")
-    material.ground_bottom_color=Color("4a4844"); material.ground_horizon_color=Color("d3aa8b")
-    material.sun_angle_max=12.0
-    sky.sky_material=material; sky.radiance_size=Sky.RADIANCE_SIZE_256
-    env.sky=sky; env.background_mode=Environment.BG_SKY
-    env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy=0.8
-    env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
-    env.tonemap_mode=Environment.TONE_MAPPER_ACES; env.tonemap_white=6.0
-    env.glow_enabled=true; env.glow_intensity=0.35; env.glow_bloom=0.04
-    env.fog_enabled=true; env.fog_light_color=Color("c9a58c"); env.fog_density=0.0016; env.fog_sky_affect=0.0
+    var environment_node:=WorldEnvironment.new(); world_environment=Environment.new()
+    world_sky_material=ProceduralSkyMaterial.new()
+    world_sky_material.sky_top_color=Color("3f6f9e"); world_sky_material.sky_horizon_color=Color("e9b992")
+    world_sky_material.ground_bottom_color=Color("4a4844"); world_sky_material.ground_horizon_color=Color("d3aa8b")
+    world_sky_material.sun_angle_max=12.0
+    var sky:=Sky.new(); sky.sky_material=world_sky_material; sky.radiance_size=Sky.RADIANCE_SIZE_256
+    world_environment.sky=sky; world_environment.background_mode=Environment.BG_SKY
+    world_environment.ambient_light_source=Environment.AMBIENT_SOURCE_SKY; world_environment.ambient_light_energy=0.8
+    world_environment.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+    world_environment.tonemap_mode=Environment.TONE_MAPPER_ACES; world_environment.tonemap_white=6.0
+    world_environment.glow_enabled=true; world_environment.glow_intensity=0.35; world_environment.glow_bloom=0.04
+    world_environment.fog_enabled=true; world_environment.fog_light_color=Color("c9a58c"); world_environment.fog_density=0.0016; world_environment.fog_sky_affect=0.0
     # Screen-space effects apply on the Forward+ (desktop) renderer only.
-    env.ssao_enabled=true; env.ssao_radius=1.6; env.ssao_intensity=2.2
-    env.ssil_enabled=true; env.ssr_enabled=true; env.ssr_max_steps=48
-    environment.environment=env; add_child(environment)
+    world_environment.ssao_enabled=true; world_environment.ssao_radius=1.6; world_environment.ssao_intensity=2.2
+    world_environment.ssil_enabled=true; world_environment.ssr_enabled=true; world_environment.ssr_max_steps=48
+    environment_node.environment=world_environment; add_child(environment_node)
     sunlight=DirectionalLight3D.new(); sunlight.rotation_degrees=Vector3(-34,-32,0)
     sunlight.light_color=Color("ffd6a3"); sunlight.light_energy=1.35; sunlight.shadow_enabled=true
     sunlight.shadow_blur=1.3; sunlight.directional_shadow_blend_splits=true
     sunlight.directional_shadow_max_distance=160; add_child(sunlight)
+
+func update_day_lighting() -> void:
+    if not is_instance_valid(city) or not is_instance_valid(sunlight) or world_sky_material == null:
+        return
+    var day_minutes: float = city.world_minutes
+    var solar_angle: float = day_minutes / 1440.0 * TAU - PI / 2.0
+    var daylight: float = clampf((sin(solar_angle) + 0.10) * 1.25, 0.0, 1.0)
+    var twilight: float = clampf(1.0 - absf(daylight - 0.42) / 0.42, 0.0, 1.0)
+    var night_top := Color("101b35")
+    var day_top := Color("3f78ad")
+    var night_horizon := Color("26334a")
+    var day_horizon := Color("d7c5a6")
+    var dawn_horizon := Color("e99a69")
+    world_sky_material.sky_top_color = night_top.lerp(day_top, daylight)
+    world_sky_material.sky_horizon_color = night_horizon.lerp(day_horizon, daylight).lerp(dawn_horizon, twilight * 0.48)
+    world_sky_material.ground_bottom_color = Color("101722").lerp(Color("4a4844"), daylight)
+    world_sky_material.ground_horizon_color = Color("202b3b").lerp(Color("d3aa8b"), daylight).lerp(dawn_horizon, twilight * 0.35)
+    world_environment.ambient_light_energy = lerpf(0.16, 0.8, daylight)
+    world_environment.fog_light_color = Color("18243a").lerp(Color("c9a58c"), daylight).lerp(dawn_horizon, twilight * 0.3)
+    sunlight.light_energy = lerpf(0.02, 1.35, daylight)
+    sunlight.light_color = Color("7892c5").lerp(Color("fff0d5"), daylight).lerp(Color("ffad78"), twilight * 0.55)
+    sunlight.rotation_degrees.x = lerpf(18.0, -162.0, day_minutes / 1440.0)
+    if Models.materials.has("lamp"):
+        var lamp: StandardMaterial3D = Models.materials["lamp"]
+        lamp.emission_energy_multiplier = lerpf(3.0, 0.0, daylight)
 
 func make_marker() -> void:
     marker=Node3D.new(); add_child(marker)
@@ -547,6 +574,7 @@ $%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars(
     hud.map.queue_redraw()
 
 func _process(delta: float) -> void:
+    update_day_lighting()
     if not is_instance_valid(player) or not is_instance_valid(camera): return
     var actor: Node3D=player if in_vehicle else on_foot
     var forward: Vector3=-actor.global_transform.basis.z
