@@ -129,3 +129,18 @@ Extend the map with `Models` building factories and block templates in `city.gd`
 This is a compact, complete single-player arcade game, with stylized procedural graphics rather than AAA or photorealistic assets. It has no on-foot mode, weapons, police system, interiors, multiplayer, deformable damage, or realistic drivetrain simulation. AI may queue or reverse when blocked and can recover to a waypoint after a prolonged obstruction. The city is generated at startup, with distance-culling of building visuals; it is not an infinitely streamed world. Sound is a simple generated engine tone. Mobile performance depends on the device; low graphics disables shadows and antialiasing. Build verification does not substitute for hands-on testing on physical Android hardware.
 
 Code and original generated art: MIT; see `LICENSE`. Godot's license notice is included in `THIRD_PARTY_NOTICES.md`.
+
+## Sri Lanka Edition prototype
+
+From the home menu, choose **Sri Lanka / Colombo to Kandy**. Drive the
+courier truck through the marked stops in order. The delivery awards 1,200
+credits, displayed as LKR in the prototype. Driving is open after delivery.
+The pause menu returns you to your Meridian car and position. For implementation
+coverage and limitations, see [the status file](docs/IMPLEMENTATION_STATUS.md).
+
+The courier can leave the parked truck and explore the route on foot. Press **F**
+to exit when stationary, or to enter when beside either cab door. Use **WASD** to
+move, **Alt** to walk, **Shift** to sprint, **Space** to jump and **Ctrl** to crouch.
+On a controller, the left stick moves, left shoulder interacts, right shoulder
+crouches, B sprints and A jumps. On touch, use **Exit Truck** or **Enter Truck**
+and the on-screen movement controls.

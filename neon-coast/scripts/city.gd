@@ -74,7 +74,7 @@ func build() -> void:
     make_sign(Vector3(105,12,-110),"MERIDIAN",Color("3dd3c6"))
     make_sign(Vector3(110,11,130),"PORT / 04",Color("f8d39c"))
     # Garage marker is visible in free roam and on the minimap.
-    Models.box(self,Vector3(-160,0.07,27),Vector3(13,0.08,9),Color("216e70"))
+    Models.solid(self,Vector3(-160,0.02,27),Vector3(13,0.02,9),Models.pbr("asphalt",4.0,Color("5fb5ad")))
     make_sign(Vector3(-160,4,30),"GARAGE",Color("65e6cf"))
     Models.batch_static(self)
 
@@ -118,7 +118,7 @@ func make_sign(pos: Vector3, text: String, color: Color) -> void:
     var label := Label3D.new(); add_child(label); label.position = pos
     label.text = text; label.font_size = 80; label.pixel_size = 0.016
     label.modulate = color; label.outline_size = 12; label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    label.visibility_range_end = 190
+    label.visibility_range_begin = 16; label.visibility_range_end = 190
 
 static func district(pos: Vector3) -> String:
     if pos.x < -195: return "SUNSET BEACH"

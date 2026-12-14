@@ -15,6 +15,7 @@ if args.log_file:
 for options in [
     ['--editor', '--import', '--quit'],
     ['--fixed-fps', '60', '--script', 'tests/test_game.gd', '--', '--test-mode'],
+    ['--fixed-fps', '60', '--script', 'tests/test_corridor_drive.gd', '--', '--test-mode'],
 ]:
     result = subprocess.run(base + options, capture_output=True, text=True, timeout=240)
     output = result.stdout + result.stderr

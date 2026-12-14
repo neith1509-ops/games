@@ -23,7 +23,10 @@ func step(delta: float, race_time: float = 0) -> void:
         passed += 1; target = (target+1)%route.size()
         if racer and passed>=total_gates:
             finish_time = race_time
-            car.enabled=false; car.visible=false; car.collision_layer=0; car.collision_mask=0
+            # Keep the finished car visible and let trailing racers pass.
+            car.handbrake = true
+            car.throttle = 0
+            car.collision_layer = 0
             return
         delta_pos = route[target]-car.global_position; delta_pos.y=0; distance=delta_pos.length()
     var local: Vector3 = car.global_transform.basis.inverse()*delta_pos.normalized()
