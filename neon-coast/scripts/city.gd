@@ -81,7 +81,6 @@ func build() -> void:
     make_sign(Vector3(-160,4,30),"GARAGE",Color("65e6cf"))
     Models.batch_static(self)
     build_interiors()
-    build_interiors()
 
 func furnish(block: Node3D) -> void:
     var iron := Models.material(Color("272d30"),0.7)

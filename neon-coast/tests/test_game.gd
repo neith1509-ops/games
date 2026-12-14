@@ -60,6 +60,11 @@ func run() -> void:
     await frames(450)
     for driver in main.traffic_ai: traffic_progress+=driver.passed
     check(traffic_progress>4,"waypoint traffic traverses road intersections")
+    # Ambient traffic has been validated; remove its AI from the long race simulation.
+    # This keeps the race test focused on the three competitors instead of 14 background drivers.
+    for car in main.traffic: car.enabled=false
+    main.traffic_ai.clear()
+    main.camera_mode=1 # Avoid camera collision queries in this headless gameplay test.
     main.start_race(0)
     check(main.racers.size()==3 and not main.player.enabled,"race grid and countdown initialize")
     await frames(205)
