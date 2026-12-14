@@ -199,7 +199,7 @@ func build_interiors() -> void:
         # Kitchen counters and overhead cabinets.
         Models.solid(room, Vector3(-2.6,0.72,4.7), Vector3(3.6,1.2,0.75), Models.material(Color("8b8a80")))
         Models.solid(room, Vector3(-2.6,1.65,4.65), Vector3(3.6,0.65,0.5), Models.material(Color("b7a48a")))
-        Models.solid(room, Vector3(-3.2,1.35,4.25), Vector3(0.75,0.08,0.65), dark))
+        Models.solid(room, Vector3(-3.2,1.35,4.25), Vector3(0.75,0.08,0.65), dark)
 
 func update_streaming(center: Vector3) -> void:
     stream_elapsed += get_process_delta_time()

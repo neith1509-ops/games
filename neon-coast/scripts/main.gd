@@ -375,7 +375,18 @@ $%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars(
         hud.hint.text="FOLLOW THE GOLD RINGS  /  R: recover (+3 seconds)"
     else:
         hud.race_label.text="FREE ROAM / MERIDIAN"
-        hud.hint.text="C: camera    Shift: run    Space: handbrake    Esc: menu" if not hud.mobile else "CAMERA: first person / third person"
+        if in_vehicle:
+            hud.hint.text="CAM: SWITCH VIEW    /    F: EXIT VEHICLE"
+        elif active_interior != null:
+            hud.hint.text="TAP USE TO LEAVE THE HOUSE"
+        else:
+            var near_door: bool = false
+            for room in city.interior_rooms:
+                var entrance: Vector3 = room.get_meta("entrance_position")
+                if on_foot.global_position.distance_to(entrance) <= 5.0:
+                    near_door = true
+                    break
+            hud.hint.text="TAP USE TO ENTER HOUSE" if near_door else "SHIFT: RUN    /    TAP USE NEAR A DOOR"
     hud.map.queue_redraw()
 
 func _process(delta: float) -> void:
