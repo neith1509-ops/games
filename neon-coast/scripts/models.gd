@@ -116,7 +116,7 @@ static func car(parent: Node3D, color: Color, variant: int = 0) -> Dictionary:
         var placed: Transform3D = relative_transform(root, wheel)
         # Imported wheel pivots are not guaranteed to sit at tyre centre.
         # Calculate the combined mesh bounds so the pivot spins around the tyre itself.
-        var wheel_bounds := AABB()
+        var wheel_local_bounds := AABB()
         var has_bounds := false
         for part in wheel.find_children("*", "MeshInstance3D", true, false):
             if part.mesh == null: continue
@@ -129,11 +129,11 @@ static func car(parent: Node3D, color: Color, variant: int = 0) -> Dictionary:
                 corner.z += bounds.size.z if (corner_index & 4) != 0 else 0.0
                 var point: Vector3 = part_transform * corner
                 if not has_bounds:
-                    wheel_bounds = AABB(point, Vector3.ZERO)
+                    wheel_local_bounds = AABB(point, Vector3.ZERO)
                     has_bounds = true
                 else:
-                    wheel_bounds = wheel_bounds.expand(point)
-        var local_center: Vector3 = wheel_bounds.get_center() if has_bounds else Vector3.ZERO
+                    wheel_local_bounds = wheel_local_bounds.expand(point)
+        var local_center: Vector3 = wheel_local_bounds.get_center() if has_bounds else Vector3.ZERO
         var pivot := Node3D.new(); root.add_child(pivot); pivot.position = placed * local_center
         var spin := Node3D.new(); pivot.add_child(spin)
         wheel.get_parent().remove_child(wheel); wheel.owner = null; spin.add_child(wheel)
