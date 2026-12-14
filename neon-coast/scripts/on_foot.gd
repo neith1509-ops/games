@@ -1,5 +1,6 @@
 extends CharacterBody3D
-## Lightweight procedural on-foot controller for the first playable character pass.
+## On-foot controller; visuals and animation live in character.gd.
+const Character = preload("res://scripts/character.gd")
 var enabled: bool = false
 var walk_speed: float = 5.2
 var turn_speed: float = 8.0
@@ -16,41 +17,13 @@ func _ready() -> void:
     collider.shape = capsule
     collider.position.y = 0.9
     add_child(collider)
-    body_root = Node3D.new()
+    body_root = Character.new()
     add_child(body_root)
-    var torso := MeshInstance3D.new()
-    var torso_mesh := CapsuleMesh.new()
-    torso_mesh.radius = 0.34
-    torso_mesh.height = 1.0
-    torso.mesh = torso_mesh
-    torso.position.y = 1.05
-    torso.material_override = _material(Color("263e4b"))
-    body_root.add_child(torso)
-    var head := MeshInstance3D.new()
-    var head_mesh := SphereMesh.new()
-    head_mesh.radius = 0.23
-    head_mesh.height = 0.46
-    head.mesh = head_mesh
-    head.position.y = 1.72
-    head.material_override = _material(Color("d5a47e"))
-    body_root.add_child(head)
-    var legs := MeshInstance3D.new()
-    var legs_mesh := BoxMesh.new()
-    legs_mesh.size = Vector3(0.55, 0.55, 0.3)
-    legs.mesh = legs_mesh
-    legs.position = Vector3(0, 0.38, 0)
-    legs.material_override = _material(Color("202b35"))
-    body_root.add_child(legs)
-
-func _material(color: Color) -> StandardMaterial3D:
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = color
-    mat.roughness = 0.82
-    return mat
 
 func _physics_process(delta: float) -> void:
     if not enabled:
         velocity = Vector3.ZERO
+        body_root.move(0.0)
         return
     var forward_input := Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
     var side_input := Input.get_axis("left", "right")
@@ -67,3 +40,4 @@ func _physics_process(delta: float) -> void:
     else:
         velocity.y = -0.4
     move_and_slide()
+    body_root.move(Vector2(velocity.x, velocity.z).length())

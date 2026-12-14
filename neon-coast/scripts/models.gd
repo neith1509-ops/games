@@ -1,5 +1,6 @@
 extends RefCounted
-## Original modular geometry; no external art dependencies.
+## Modular geometry with PBR materials; vehicle model: assets/vehicle (see THIRD_PARTY_NOTICES).
+const CAR_SCENE = preload("res://assets/vehicle/car_concept.glb")
 static var materials: Dictionary = {}
 
 static func material(color: Color, metallic: float = 0.0) -> StandardMaterial3D:
@@ -11,6 +12,39 @@ static func material(color: Color, metallic: float = 0.0) -> StandardMaterial3D:
     mat.roughness = 0.3 if metallic > 0 else 0.85
     materials[key] = mat
     return mat
+
+static func pbr(name: String, tile: float, tint: Color = Color.WHITE, metallic: float = 0.0) -> StandardMaterial3D:
+    var key: String = "pbr:%s:%s:%s" % [name, tile, tint.to_html()]
+    if materials.has(key):
+        return materials[key]
+    var base: String = "res://assets/textures/" + name
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = tint; mat.albedo_texture = load(base + "_albedo.jpg")
+    mat.normal_enabled = true; mat.normal_texture = load(base + "_normal.png")
+    mat.roughness_texture = load(base + "_rough.jpg"); mat.metallic = metallic
+    mat.uv1_triplanar = true; mat.uv1_world_triplanar = true
+    mat.uv1_scale = Vector3.ONE / tile
+    mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    materials[key] = mat
+    return mat
+
+static func foliage(name: String) -> StandardMaterial3D:
+    if materials.has(name):
+        return materials[name]
+    var mat := StandardMaterial3D.new()
+    mat.albedo_texture = load("res://assets/textures/%s.png" % name)
+    mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+    mat.alpha_scissor_threshold = 0.4
+    mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+    mat.roughness = 0.75
+    mat.backlight_enabled = true; mat.backlight = Color(0.3, 0.38, 0.15)
+    materials[name] = mat
+    return mat
+
+static func solid(parent: Node3D, pos: Vector3, size: Vector3, mat: Material, collision: bool = false) -> MeshInstance3D:
+    var node := box(parent, pos, size, Color.WHITE, collision)
+    node.material_override = mat
+    return node
 
 static func box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, collision: bool = false, metallic: float = 0.0) -> MeshInstance3D:
     var node := MeshInstance3D.new()
@@ -26,69 +60,204 @@ static func box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, colli
 static func cylinder(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color, top: float = -1) -> MeshInstance3D:
     var node := MeshInstance3D.new(); var shape := CylinderMesh.new()
     shape.bottom_radius = radius; shape.top_radius = radius if top < 0 else top
-    shape.height = height; shape.radial_segments = 10; shape.rings = 1
+    shape.height = height; shape.radial_segments = 24; shape.rings = 1
     node.mesh = shape; node.material_override = material(color)
     parent.add_child(node); node.position = pos
     return node
 
 static func car(parent: Node3D, color: Color, variant: int = 0) -> Dictionary:
     var root := Node3D.new(); parent.add_child(root)
-    var length: float = 4.5 if variant == 1 else 4.2
-    box(root,Vector3(0,0.65,0),Vector3(1.92,0.5,length),color, false,0.55)
-    box(root,Vector3(0,0.42,0),Vector3(1.97,0.16,length-0.1),Color("14202c"))
-    # Sloped windshield and tapered roof using a custom indexed surface.
-    var vertices: Array[Vector3] = [Vector3(-0.82,0.88,-0.85),Vector3(0.82,0.88,-0.85),Vector3(0.82,0.88,1.25),Vector3(-0.82,0.88,1.25),Vector3(-0.66,1.48,-0.30),Vector3(0.66,1.48,-0.30),Vector3(0.66,1.48,0.73),Vector3(-0.66,1.48,0.73)]
-    var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-    for face in [[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]:
-        for i in [0,1,2,0,2,3]: st.add_vertex(vertices[face[i]])
-    st.generate_normals()
-    var glass := MeshInstance3D.new(); glass.mesh = st.commit()
-    var glass_material := material(Color("203a4b"),0.6).duplicate() as StandardMaterial3D
-    glass_material.cull_mode=BaseMaterial3D.CULL_DISABLED
-    glass.material_override=glass_material; root.add_child(glass)
-    box(root,Vector3(0,1.49,0.21),Vector3(1.38,0.08,1.13),color,false,0.6)
-    box(root,Vector3(0,0.94,-1.39),Vector3(1.75,0.12,1.22),color,false,0.5)
-    for x in [-0.56,0.56]:
-        var head := box(root,Vector3(x,0.73,-length/2-0.012),Vector3(0.53,0.16,0.04),Color("fff0cf"))
-        var glow := material(Color("fff0cf")).duplicate() as StandardMaterial3D
-        glow.emission_enabled = true; glow.emission = Color("ffe1a0"); glow.emission_energy_multiplier = 1.2
-        head.material_override = glow
-        box(root,Vector3(x,0.74,length/2+0.015),Vector3(0.62,0.12,0.04),Color("fb594c"))
-        box(root,Vector3(x*1.84,1.05,-0.3),Vector3(0.22,0.13,0.27),color)
-    box(root,Vector3(0,0.53,-length/2-0.035),Vector3(1.0,0.16,0.06),Color("09121c"))
-    box(root,Vector3(0,0.69,length/2+0.04),Vector3(0.43,0.16,0.02),Color("e2d4b5"))
-    if variant != 1:
-        box(root,Vector3(0,1.12,1.7),Vector3(2.06,0.08,0.36),Color("182737"))
-        for x in [-0.6,0.6]: box(root,Vector3(x,0.99,1.7),Vector3(0.065,0.26,0.13),Color("182737"))
+    var holder := Node3D.new(); root.add_child(holder)
+    var body: Node3D = CAR_SCENE.instantiate(); holder.add_child(body)
+    # Model nose points +Z once imported; the game drives toward -Z.
+    holder.rotation.y = PI
+    var proportions: Vector3 = [Vector3(0.93, 0.95, 0.93), Vector3(0.95, 0.95, 0.99), Vector3(0.95, 0.89, 0.95)][variant]
+    holder.scale = proportions
+    for mesh in body.find_children("*", "MeshInstance3D", true, false):
+        for i in mesh.mesh.get_surface_count():
+            var source: Material = mesh.get_active_material(i)
+            if source != null:
+                mesh.set_surface_override_material(i, car_material(source, color))
+        if String(mesh.name).contains("Emblem"):
+            mesh.visible = false
+    # Centre the body on the physics box and put the tyres on the ground.
+    var centre := Vector3.ZERO
+    var found: Array = []
+    for wheel_name in ["WheelFrontL", "WheelFrontR", "WheelRearL", "WheelRearR"]:
+        var wheel: Node3D = body.find_child(wheel_name, true, false)
+        found.append(wheel)
+        centre += relative_transform(root, wheel).origin / 4.0
+    holder.position = Vector3(-centre.x, 0, -centre.z)
     var wheels: Array = []
-    for z in [-1.34,1.34]:
-        for x in [-0.99,0.99]:
-            var pivot := Node3D.new(); root.add_child(pivot); pivot.position = Vector3(x,0.43,z)
-            var tire := cylinder(pivot,Vector3.ZERO,0.43,0.25,Color("141a21")); tire.rotation.z = PI/2
-            var rim := cylinder(pivot,Vector3(signf(x)*0.14,0,0),0.28,0.016,Color("c3ccd0")); rim.rotation.z = PI/2
-            var hub := cylinder(pivot,Vector3(signf(x)*0.15,0,0),0.11,0.02,Color("233340")); hub.rotation.z = PI/2
-            wheels.append(pivot)
+    for wheel in found:
+        var placed: Transform3D = relative_transform(root, wheel)
+        var pivot := Node3D.new(); root.add_child(pivot); pivot.position = placed.origin
+        var spin := Node3D.new(); pivot.add_child(spin)
+        wheel.get_parent().remove_child(wheel); wheel.owner = null; spin.add_child(wheel)
+        wheel.transform = Transform3D(placed.basis, Vector3.ZERO)
+        for pad in wheel.find_children("*BrakePad", "MeshInstance3D", true, false):
+            var fixed: Transform3D = wheel.transform * pad.transform
+            pad.get_parent().remove_child(pad); pad.owner = null; pivot.add_child(pad)
+            pad.transform = fixed; pad.set_meta("fixed", true)
+        wheels.append(pivot)
     return {"root":root,"wheels":wheels}
 
+static func relative_transform(ancestor: Node3D, node: Node3D) -> Transform3D:
+    var result: Transform3D = node.transform
+    var current: Node = node.get_parent()
+    while current != ancestor:
+        result = current.transform * result
+        current = current.get_parent()
+    return result
+
+static func car_material(source: Material, color: Color) -> Material:
+    var label: String = source.resource_name
+    var paint: bool = label.begins_with("Paint")
+    var key: String = "car:%s:%s" % [source.get_instance_id(), color.to_html() if paint else ""]
+    if materials.has(key):
+        return materials[key]
+    var mat := source.duplicate() as StandardMaterial3D
+    if paint:
+        mat.albedo_color = color if label.begins_with("Paint 1") else color.darkened(0.75)
+        mat.metallic = 0.65; mat.roughness = 0.28
+        mat.clearcoat_enabled = true; mat.clearcoat = 1.0; mat.clearcoat_roughness = 0.04
+    elif label == "Glass":
+        mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        mat.albedo_color = Color(0.08, 0.12, 0.14, 0.38)
+        mat.metallic = 0.4; mat.roughness = 0.02
+    elif label == "License":
+        mat.albedo_texture = null; mat.albedo_color = Color("d9d6cc")
+    materials[key] = mat
+    return mat
+
+static func leaf_mesh(sections: Array) -> ArrayMesh:
+    # sections: [left, right, v] rows forming a textured, curved ribbon.
+    var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in sections.size() - 1:
+        var a: Array = sections[i]; var b: Array = sections[i + 1]
+        for v in [[a[0],Vector2(0,a[2])],[b[0],Vector2(0,b[2])],[b[1],Vector2(1,b[2])],[a[0],Vector2(0,a[2])],[b[1],Vector2(1,b[2])],[a[1],Vector2(1,a[2])]]:
+            st.set_uv(v[1]); st.add_vertex(v[0])
+    st.generate_normals(); st.generate_tangents()
+    return st.commit()
+
+static var shapes: Dictionary = {}
+
+static func place(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material, turn: float = 0.0, size: float = 1.0) -> MeshInstance3D:
+    var node := MeshInstance3D.new(); node.mesh = mesh; node.material_override = mat
+    parent.add_child(node)
+    node.transform = Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), pos)
+    return node
+
+static func frond() -> ArrayMesh:
+    if not shapes.has("frond"):
+        var rows: Array = []
+        for i in 9:
+            var t: float = i / 8.0
+            var z: float = t * 4.6
+            var y: float = sin(t * 2.3) * 1.3 - t * t * 1.5
+            rows.append([Vector3(-0.85, y - 0.25, z), Vector3(0.85, y - 0.25, z), 1.0 - t])
+        shapes["frond"] = leaf_mesh(rows)
+    return shapes["frond"]
+
 static func palm(parent: Node3D, pos: Vector3, height: float) -> void:
-    cylinder(parent,pos+Vector3(0,height/2,0),0.24,height,Color("907658"),0.16)
-    for i in range(6):
-        var angle: float = i*TAU/6
-        var leaf := box(parent,pos+Vector3(sin(angle)*1.7,height,cos(angle)*1.7),Vector3(0.85,0.13,4.6),Color("397e64"))
-        leaf.rotation = Vector3(0.17,angle,0)
+    var bark := pbr("bark", 1.2)
+    var lean: float = fmod(absf(pos.x * 0.37 + pos.z * 0.61), 1.0) - 0.5
+    var tip := pos
+    for i in 6:
+        var t: float = (i + 1) / 6.0
+        var next := pos + Vector3(lean * t * t * 1.4, height * t, 0)
+        var segment := cylinder(parent, (tip + next) / 2, 0.29 - t * 0.1, height / 6.0 + 0.04, Color.WHITE, 0.3 - t * 0.12)
+        segment.material_override = bark
+        segment.rotation.z = -atan2(next.x - tip.x, next.y - tip.y)
+        tip = next
+    for i in 11:
+        var leaf := place(parent, frond(), tip, foliage("frond"), i * TAU / 11.0 + lean)
+        leaf.rotate_object_local(Vector3.RIGHT, -0.35 if i % 2 == 0 else 0.12)
+
+static func tree(parent: Node3D, pos: Vector3, height: float) -> void:
+    if not shapes.has("card"):
+        shapes["card"] = leaf_mesh([[Vector3(-1.3,-1.3,0), Vector3(1.3,-1.3,0), 1.0], [Vector3(-1.3,1.3,0), Vector3(1.3,1.3,0), 0.0]])
+    var trunk := cylinder(parent, pos + Vector3(0, height * 0.3, 0), 0.26, height * 0.6, Color.WHITE, 0.14)
+    trunk.material_override = pbr("bark", 1.2)
+    var rng := RandomNumberGenerator.new(); rng.seed = int(absf(pos.x * 73 + pos.z * 31)) + 7
+    for i in 26:
+        var offset := Vector3(rng.randf_range(-1,1), rng.randf_range(-0.7,0.9), rng.randf_range(-1,1)).limit_length(1.2)
+        var card := place(parent, shapes["card"], pos + Vector3(0, height * 0.75, 0) + offset * height * 0.27, foliage("leaves"), rng.randf() * TAU)
+        card.rotate_object_local(Vector3.RIGHT, rng.randf_range(-1.1, 1.1))
+
+static func streetlight(parent: Node3D, pos: Vector3, turn: float) -> void:
+    var iron := material(Color("2b3034"), 0.7)
+    cylinder(parent, pos + Vector3(0, 3, 0), 0.13, 6, Color.WHITE, 0.08).material_override = iron
+    var out := Vector3(sin(turn), 0, cos(turn))
+    var arm := solid(parent, pos + Vector3(0, 6, 0) + out * 0.7, Vector3(0.1, 0.1, 1.5), iron)
+    arm.rotation.y = turn
+    solid(parent, pos + Vector3(0, 5.92, 0) + out * 1.45, Vector3(0.34, 0.14, 0.5), lamp_material())
+
+static func lamp_material() -> StandardMaterial3D:
+    if not materials.has("lamp"):
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = Color("fff0c8"); mat.emission_enabled = true
+        mat.emission = Color("ffd593"); mat.emission_energy_multiplier = 2.5
+        materials["lamp"] = mat
+    return materials["lamp"]
 
 static func building(parent: Node3D, pos: Vector3, size: Vector3, color: Color, style: int) -> void:
-    box(parent,pos+Vector3(0,size.y/2,0),size,color,true)
-    box(parent,pos+Vector3(0,size.y+0.15,0),Vector3(size.x+0.5,0.3,size.z+0.5),color.darkened(0.24))
+    var variant: int = int(absf(size.x * 7 + size.z * 3 + size.y)) % 2
+    var wall: StandardMaterial3D
     if style == 0:
-        box(parent,pos+Vector3(0,size.y+1,0),Vector3(size.x*0.7,1.8,size.z*0.7),Color("b17863"))
-    for floor_index in range(maxi(1,int(size.y/4))):
-        var y: float = 2.4+floor_index*4
-        if y > size.y-0.5: break
-        for side in [-1,1]:
-            box(parent,pos+Vector3(0,y,side*(size.z/2+0.02)),Vector3(size.x*0.78,1.45,0.045),Color("466576"),false,0.35)
-            box(parent,pos+Vector3(side*(size.x/2+0.02),y,0),Vector3(0.045,1.45,size.z*0.78),Color("466576"),false,0.35)
-    box(parent,pos+Vector3(0,1.2,-size.z/2-0.03),Vector3(1.8,2.4,0.07),Color("273944"))
+        wall = pbr("facade_brick" if variant == 0 else "facade_plaster", 8.0, Color.WHITE if variant == 0 else color.lightened(0.25))
+    elif style == 1:
+        wall = pbr("facade_office" if variant == 0 else "facade_stone", 8.0, Color.WHITE, 0.25 if variant == 0 else 0.0)
+    else:
+        wall = pbr("metal", 6.0, color.lightened(0.3), 0.35)
+    var stone := pbr("sidewalk", 3.0, Color("c9c0ae"))
+    var dark := material(Color("30363a"), 0.6)
+    var roof := pbr("roof", 6.0)
+    var top: float = size.y
+    solid(parent, pos + Vector3(0, top / 2, 0), size, wall, true)
+    solid(parent, pos + Vector3(0, top + 0.06, 0), Vector3(size.x - 0.2, 0.12, size.z - 0.2), roof)
+    # Parapet, cornice and plinth give the silhouette depth.
+    for side in [-1, 1]:
+        solid(parent, pos + Vector3(0, top + 0.45, side * size.z / 2), Vector3(size.x + 0.3, 0.9, 0.3), stone)
+        solid(parent, pos + Vector3(side * size.x / 2, top + 0.45, 0), Vector3(0.3, 0.9, size.z + 0.3), stone)
+        solid(parent, pos + Vector3(0, 3.7, side * (size.z / 2 + 0.12)), Vector3(size.x + 0.5, 0.4, 0.45), stone)
+        solid(parent, pos + Vector3(side * (size.x / 2 + 0.12), 3.7, 0), Vector3(0.45, 0.4, size.z + 0.5), stone)
+        solid(parent, pos + Vector3(0, 0.3, side * size.z / 2), Vector3(size.x + 0.25, 0.6, 0.3), stone)
+    for x in [-1, 1]:
+        for z in [-1, 1]:
+            solid(parent, pos + Vector3(x * size.x / 2, top / 2, z * size.z / 2), Vector3(0.6, top, 0.6), stone)
+    for i in 3:
+        var unit := pos + Vector3((i - 1) * size.x * 0.24, top + 0.6, (i % 2) * 2.0 - 1.0)
+        solid(parent, unit, Vector3(1.7, 1.0, 1.3), pbr("metal", 3.0, Color("d0d4d4"), 0.3))
+        cylinder(parent, unit + Vector3(0, 0.55, 0), 0.45, 0.12, Color.WHITE).material_override = dark
+    if style == 2:
+        for x in [-1, 0, 1]:
+            solid(parent, pos + Vector3(x * size.x * 0.3, 2.4, -size.z / 2 - 0.06), Vector3(5.5, 4.8, 0.1), pbr("metal", 2.0, Color("7d8f9a"), 0.5))
+        return
+    # Street level: glazed storefronts, awnings and doors on both street faces.
+    var glass := material(Color("1b2a33"), 0.8)
+    var awning := material([Color("8c2f2a"), Color("23584f"), Color("2e4670"), Color("a0702a")][int(absf(size.x * 11 + size.z)) % 4])
+    for side in [-1, 1]:
+        var face: float = side * (size.z / 2 + 0.05)
+        var bays: int = int(size.x / 4.0)
+        for i in bays:
+            var x: float = (i - (bays - 1) / 2.0) * 4.0
+            solid(parent, pos + Vector3(x, 1.85, face), Vector3(3.1, 2.5, 0.06), glass)
+            solid(parent, pos + Vector3(x, 1.85, face + side * 0.04), Vector3(0.09, 2.5, 0.06), dark)
+            solid(parent, pos + Vector3(x, 3.15, face + side * 0.04), Vector3(3.3, 0.16, 0.1), dark)
+            var cloth := solid(parent, pos + Vector3(x, 3.3, face + side * 0.6), Vector3(3.4, 0.08, 1.2), awning)
+            cloth.rotation.x = side * 0.32
+        # Balconies on residential blocks.
+        if style == 0:
+            var level: float = 6.4
+            while level < top - 1.0:
+                for x in [-size.x / 4, size.x / 4]:
+                    var front: float = side * (size.z / 2 + 0.55)
+                    solid(parent, pos + Vector3(x, level - 1.55, front), Vector3(3.2, 0.14, 1.1), stone)
+                    solid(parent, pos + Vector3(x, level - 0.55, front + side * 0.52), Vector3(3.2, 0.06, 0.06), dark)
+                    for bar in 13:
+                        solid(parent, pos + Vector3(x - 1.56 + bar * 0.26, level - 1.02, front + side * 0.52), Vector3(0.035, 0.95, 0.035), dark)
+                level += 4.0
 
 static func batch_static(parent: Node3D, distance: float = 0) -> void:
     # One draw per material per module, instead of one draw per window/road dash.

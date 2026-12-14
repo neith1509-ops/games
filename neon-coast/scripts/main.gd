@@ -69,15 +69,24 @@ func configure_input() -> void:
 func make_environment() -> void:
     var environment:=WorldEnvironment.new(); var env:=Environment.new()
     var sky:=Sky.new(); var material:=ProceduralSkyMaterial.new()
-    material.sky_top_color=Color("477b99"); material.sky_horizon_color=Color("e7b98e")
-    material.ground_bottom_color=Color("626968"); material.ground_horizon_color=Color("e7b98e")
-    sky.sky_material=material; env.sky=sky; env.background_mode=Environment.BG_SKY
-    env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color=Color("adc4cb"); env.ambient_light_energy=0.38
-    env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+    material.sky_top_color=Color("3f6f9e"); material.sky_horizon_color=Color("e9b992")
+    material.ground_bottom_color=Color("4a4844"); material.ground_horizon_color=Color("d3aa8b")
+    material.sun_angle_max=12.0
+    sky.sky_material=material; sky.radiance_size=Sky.RADIANCE_SIZE_256
+    env.sky=sky; env.background_mode=Environment.BG_SKY
+    env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy=0.8
+    env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+    env.tonemap_mode=Environment.TONE_MAPPER_ACES; env.tonemap_white=6.0
+    env.glow_enabled=true; env.glow_intensity=0.35; env.glow_bloom=0.04
+    env.fog_enabled=true; env.fog_light_color=Color("c9a58c"); env.fog_density=0.0016; env.fog_sky_affect=0.0
+    # Screen-space effects apply on the Forward+ (desktop) renderer only.
+    env.ssao_enabled=true; env.ssao_radius=1.6; env.ssao_intensity=2.2
+    env.ssil_enabled=true; env.ssr_enabled=true; env.ssr_max_steps=48
     environment.environment=env; add_child(environment)
-    sunlight=DirectionalLight3D.new(); sunlight.rotation_degrees=Vector3(-36,-32,0)
-    sunlight.light_color=Color("ffe0b5"); sunlight.light_energy=0.85; sunlight.shadow_enabled=true
-    sunlight.directional_shadow_max_distance=110; add_child(sunlight)
+    sunlight=DirectionalLight3D.new(); sunlight.rotation_degrees=Vector3(-34,-32,0)
+    sunlight.light_color=Color("ffd6a3"); sunlight.light_energy=1.35; sunlight.shadow_enabled=true
+    sunlight.shadow_blur=1.3; sunlight.directional_shadow_blend_splits=true
+    sunlight.directional_shadow_max_distance=160; add_child(sunlight)
 
 func make_marker() -> void:
     marker=Node3D.new(); add_child(marker)
@@ -156,8 +165,9 @@ func set_vehicle_mode(value: bool) -> void:
 
 func apply_settings() -> void:
     sunlight.shadow_enabled=not career.low_quality
-    get_viewport().msaa_3d=Viewport.MSAA_DISABLED if career.low_quality else Viewport.MSAA_2X
+    get_viewport().msaa_3d=Viewport.MSAA_DISABLED if career.low_quality else Viewport.MSAA_4X
     engine_audio.volume_db=-23 if career.sound else -80
+    city.club.set_sound(career.sound)
 
 func clear_race() -> void:
     for driver in racers:
@@ -277,7 +287,7 @@ func _process(delta: float) -> void:
     var forward: Vector3=-actor.global_transform.basis.z
     var actor_speed: float=absf(player.speed) if in_vehicle else 0.0
     var look: Vector3=actor.position+Vector3.UP*(1.3 if in_vehicle else 1.35)+forward*6
-    var target: Vector3=actor.position-forward*(9+actor_speed*0.045)+Vector3.UP*(4 if in_vehicle else 3.2)
+    var target: Vector3=actor.position-forward*(9+actor_speed*0.045 if in_vehicle else 3.6)+Vector3.UP*(3.2 if in_vehicle else 2.1)
     if camera_mode==1:
         target=actor.position+Vector3.UP*(1.62 if in_vehicle else 1.55)+forward*0.55; look=target+forward*40
     elif camera_mode==2:

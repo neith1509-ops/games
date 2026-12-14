@@ -41,6 +41,7 @@ func run() -> void:
     var menu_rect: Rect2=main.hud.overlay.get_child(1).get_global_rect()
     check(menu_rect.position.x>=0 and menu_rect.position.y>=0 and menu_rect.end.x<=1281 and menu_rect.end.y<=721,"menu fits the viewport")
     check(main.city.modules.size()==36 and main.traffic.size()>8,"modular city and traffic spawn")
+    check(main.city.club.crowd.size()>20 and main.city.club.speakers.size()==2,"nightclub spawns with crowd and audio")
     main.on_action("resume",-1)
     Input.action_press("accelerate"); await frames(100)
     check(main.player.speed>14 and main.player.position.z<15,"player accelerates and drives in the world")

@@ -77,6 +77,7 @@ func _physics_process(delta: float) -> void:
     for i in wheels.size():
         wheels[i].rotation.y = -steering_visual*0.4 if i<2 else 0
         # Spin the tire/rim assembly around its local axle, leaving steering independent.
-        for part in wheels[i].get_children(): part.rotation.x -= speed*delta/0.43
+        for part in wheels[i].get_children():
+            if not part.has_meta("fixed"): part.rotation.x -= speed*delta/0.36
     if global_position.y < -8:
         respawn(Vector3(-160,0,0),Vector3.FORWARD)

@@ -1,6 +1,8 @@
 extends Node3D
 const Models = preload("res://scripts/models.gd")
 const Catalog = preload("res://scripts/catalog.gd")
+const Club = preload("res://scripts/club.gd")
+var club: Node3D
 const SPACING: float = 80.0
 const LIMIT: float = 280.0
 var traffic_routes: Array = []
@@ -11,14 +13,20 @@ func _ready() -> void:
 
 func build() -> void:
     var rng := RandomNumberGenerator.new(); rng.seed = 2049
-    Models.box(self,Vector3(0,-0.5,0),Vector3(620,1,620),Color("a4a285"),true)
-    Models.box(self,Vector3(-400,-1.2,0),Vector3(200,1,1000),Color("287b8b"))
-    Models.box(self,Vector3(-292,-0.05,0),Vector3(36,0.12,580),Color("d2bb8e"))
+    Models.solid(self,Vector3(0,-0.5,0),Vector3(620,1,620),Models.pbr("grass",7.0),true)
+    Models.solid(self,Vector3(-400,-1.2,0),Vector3(200,1,1000),water())
+    Models.solid(self,Vector3(-292,-0.05,0),Vector3(36,0.12,580),Models.pbr("sand",5.0))
     # Roads are shared seams. Blocks are independent reusable modules.
     for i in range(-3,4):
         var p: float = i*SPACING
-        Models.box(self,Vector3(p,-0.04,0),Vector3(17,0.12,560),Color("343e49"))
-        Models.box(self,Vector3(0,-0.03,p),Vector3(560,0.12,17),Color("343e49"))
+        Models.solid(self,Vector3(p,-0.04,0),Vector3(17,0.12,560),Models.pbr("asphalt",6.0))
+        Models.solid(self,Vector3(0,-0.03,p),Vector3(560,0.12,17),Models.pbr("asphalt",6.0))
+        # Zebra crossings at every junction.
+        for j in range(-3,4):
+            for stripe in range(-6,7,2):
+                for side in [-11,11]:
+                    Models.box(self,Vector3(p+stripe,0.032,j*SPACING+side),Vector3(0.7,0.012,3.2),Color("c9c8c0"))
+                    Models.box(self,Vector3(j*SPACING+side,0.042,p+stripe),Vector3(3.2,0.012,0.7),Color("c9c8c0"))
         for mark in range(-27,28):
             var d: float = mark*10
             if fposmod(d+8,80)<16: continue
@@ -28,14 +36,18 @@ func build() -> void:
         for iz in range(-3,3):
             var block := Node3D.new(); block.name = "Block_%s_%s" % [ix+3,iz+3]
             add_child(block); block.position = Vector3(ix*80+40,0,iz*80+40); modules.append(block)
-            Models.box(block,Vector3(0,0.12,0),Vector3(62,0.35,62),Color("adb0a2"),true)
+            Models.solid(block,Vector3(0,0.12,0),Vector3(62,0.35,62),Models.pbr("sidewalk",4.0),true)
+            var has_club: bool = ix==0 and iz==0
+            if not has_club: furnish(block)
             var district: int = 0 if ix<0 else (2 if iz>0 else 1)
-            if ix==-1 and iz==0:
+            if has_club:
+                club = Club.new(); block.add_child(club)
+            elif ix==-1 and iz==0:
                 park(block)
             elif district==2:
                 Models.building(block,Vector3(0,0.3,3),Vector3(40,9,35),Color("9c9180"),2)
                 for c in range(4):
-                    Models.box(block,Vector3(-21+c*13,1.8,-23),Vector3(10,3,4),Color("547d84") if c%2 else Color("b46a50"),true)
+                    Models.solid(block,Vector3(-21+c*13,1.8,-23),Vector3(10,3,4),Models.pbr("metal",2.5,Color("6fa0ac") if c%2 else Color("d08466"),0.4),true)
             else:
                 for x in [-16,16]:
                     for z in [-16,16]:
@@ -43,19 +55,20 @@ func build() -> void:
                         var color := Color("d0b498") if district==0 else Color("7f98a2")
                         color = color.darkened(rng.randf_range(0,0.2))
                         Models.building(block,Vector3(x,0.3,z),Vector3(rng.randf_range(16,24),h,rng.randf_range(16,24)),color,district)
-            for edge in [-1,1]:
+            for edge in ([] if has_club else [-1,1]):
                 Models.palm(block,Vector3(edge*27,0.3,-25),rng.randf_range(6,9))
             # Batch repeated windows/scenery and cull distant block visuals.
             Models.batch_static(block,250)
             if (ix+iz)%2==0: traffic_routes.append(Catalog.grid_route(ix*80,iz*80))
     for i in range(-12,13):
         Models.palm(self,Vector3(-264,0,i*21),8)
-        Models.box(self,Vector3(-275,0.5,i*21),Vector3(0.25,1,14),Color("e1caa4"),true)
+        Models.solid(self,Vector3(-275,0.5,i*21),Vector3(0.25,1,14),Models.pbr("plaster",3.0),true)
     # Collision boundaries keep the full drivable world above the ground plane.
-    for x in [-282,282]: Models.box(self,Vector3(x,0.8,0),Vector3(1,1.6,564),Color("c4bca7"),true)
-    for z in [-282,282]: Models.box(self,Vector3(0,0.8,z),Vector3(564,1.6,1),Color("c4bca7"),true)
+    for x in [-282,282]: Models.box(self,Vector3(x,0.8,0),Vector3(1,1.6,564),Color("c4bca7"),true).material_override=Models.pbr("plaster",3.0,Color("c4bca7"))
+    for z in [-282,282]: Models.box(self,Vector3(0,0.8,z),Vector3(564,1.6,1),Color("c4bca7"),true).material_override=Models.pbr("plaster",3.0,Color("c4bca7"))
     for i in range(12):
         var hill := Models.cylinder(self,Vector3(380+i*35,15,-370+i*52),90,100,Color("718b87"),0)
+        hill.material_override=Models.pbr("grass",30.0,Color("8fa08a"))
         hill.rotation.z = 0.1
     make_sign(Vector3(-255,7,-80),"NEON COAST",Color("f8d39c"))
     make_sign(Vector3(105,12,-110),"MERIDIAN",Color("3dd3c6"))
@@ -65,12 +78,41 @@ func build() -> void:
     make_sign(Vector3(-160,4,30),"GARAGE",Color("65e6cf"))
     Models.batch_static(self)
 
+func furnish(block: Node3D) -> void:
+    var iron := Models.material(Color("272d30"),0.7)
+    var wood := Models.pbr("bark",1.0,Color("c79a6a"))
+    var kerb := Models.pbr("sidewalk",2.0,Color("d8d5cc"))
+    for side in [-1,1]:
+        Models.solid(block,Vector3(0,0.2,side*31.1),Vector3(62.4,0.24,0.25),kerb)
+        Models.solid(block,Vector3(side*31.1,0.2,0),Vector3(0.25,0.24,62.4),kerb)
+        for x in [-18,0,18]:
+            Models.streetlight(block,Vector3(x,0.3,side*30.0),0.0 if side>0 else PI)
+            Models.streetlight(block,Vector3(side*30.0,0.3,x),side*PI/2)
+        for x in [-9,9]:
+            Models.tree(block,Vector3(x,0.3,side*28.5),5.2)
+            Models.tree(block,Vector3(side*28.5,0.3,x),5.2)
+            # Benches, bins and hydrants along the pavement.
+            Models.solid(block,Vector3(x*1.5,0.78,side*28.8),Vector3(2.0,0.09,0.55),wood)
+            Models.solid(block,Vector3(x*1.5,1.15,side*28.5),Vector3(2.0,0.45,0.07),wood)
+            for leg in [-0.8,0.8]: Models.solid(block,Vector3(x*1.5+leg,0.52,side*28.8),Vector3(0.09,0.45,0.5),iron)
+            Models.cylinder(block,Vector3(side*29.4,0.8,x*2.4),0.32,1.0,Color.WHITE,0.36).material_override=iron
+            Models.cylinder(block,Vector3(x*2.4,0.65,side*29.6),0.19,0.7,Color("a23b2c"),0.14)
+
+static func water() -> StandardMaterial3D:
+    var mat := Models.pbr("sand",12.0,Color.WHITE).duplicate() as StandardMaterial3D
+    mat.albedo_texture = null; mat.roughness_texture = null
+    mat.albedo_color = Color("153f4a"); mat.roughness = 0.06; mat.metallic = 0.5
+    mat.normal_scale = 0.5
+    return mat
+
 func park(block: Node3D) -> void:
-    Models.box(block,Vector3(0,0.34,0),Vector3(54,0.15,54),Color("6b936f"))
+    Models.box(block,Vector3(0,0.34,0),Vector3(54,0.15,54),Color("6b936f")).material_override=Models.pbr("grass",3.5)
     Models.cylinder(block,Vector3(0,0.7,0),7,0.8,Color("c5b9a3"))
     Models.cylinder(block,Vector3(0,1.15,0),6,0.12,Color("428f9b"))
     for x in [-20,20]:
         for z in [-20,20]: Models.palm(block,Vector3(x,0.4,z),9)
+    for i in range(10):
+        Models.tree(block,Vector3(cos(i*TAU/10)*16,0.35,sin(i*TAU/10)*16),5.5+(i%3))
 
 func make_sign(pos: Vector3, text: String, color: Color) -> void:
     var label := Label3D.new(); add_child(label); label.position = pos
