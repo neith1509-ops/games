@@ -2,7 +2,9 @@ extends CharacterBody3D
 ## On-foot controller; visuals and animation live in character.gd.
 const Character = preload("res://scripts/character.gd")
 var enabled: bool = false
-var walk_speed: float = 5.2\nvar run_speed: float = 8.0\nvar jump_velocity: float = 7.2
+var walk_speed: float = 5.2
+var run_speed: float = 8.0
+var jump_velocity: float = 7.2
 var turn_speed: float = 8.0
 var body_root: Node3D
 
