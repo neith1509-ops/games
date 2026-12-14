@@ -13,7 +13,9 @@ var active: bool = true
 var idle_left: float = 0.0
 var current_hour: int = 9
 var home_position: Vector3 = Vector3.ZERO
+var home_entry_position: Vector3 = Vector3.ZERO
 var home_room: Node3D
+var inside_home: bool = false
 var sleeping: bool = false
 var social_timer: float = 0.0
 var conversation: Array[String] = []
@@ -82,10 +84,14 @@ func set_world_hour(hour: int) -> void:
         if sleeping:
             target_index = 0
         else:
+            if inside_home:
+                global_position = home_entry_position
+                inside_home = false
             target_index = 1 if route.size() > 1 else 0
             bed.hide()
             visual.rotation = Vector3.ZERO
             visual.position = Vector3.ZERO
+            visible = true
 
 func _process(delta: float) -> void:
     if not active or route.is_empty():
@@ -93,9 +99,33 @@ func _process(delta: float) -> void:
             visual.move(0.0)
         return
     if sleeping and is_instance_valid(home_room):
-        visible = home_room.visible
-    else:
+        if inside_home:
+            visible = home_room.visible
+            visual.position = Vector3(0, 0.56, 0)
+            visual.rotation = Vector3(PI / 2.0, 0, 0)
+            bed.hide()
+            visual.move(0.0)
+            return
         visible = true
+        var door_offset: Vector3 = home_entry_position - global_position
+        door_offset.y = 0.0
+        if door_offset.length() < 0.65:
+            global_position = home_position
+            inside_home = true
+            visible = home_room.visible
+            visual.position = Vector3(0, 0.56, 0)
+            visual.rotation = Vector3(PI / 2.0, 0, 0)
+            bed.hide()
+            visual.move(0.0)
+            return
+        var door_direction: Vector3 = door_offset.normalized()
+        global_position += door_direction * walk_speed * delta
+        rotation.y = atan2(door_direction.x, door_direction.z)
+        visual.position = Vector3.ZERO
+        visual.rotation = Vector3.ZERO
+        visual.move(walk_speed)
+        return
+    visible = true
     if social_timer > 0.0:
         social_timer = maxf(0.0, social_timer - delta)
         speech_label.visible = social_timer > 0.0
