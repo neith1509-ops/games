@@ -21,6 +21,7 @@ var hud: CanvasLayer
 var camera: Camera3D
 var sunlight: DirectionalLight3D
 var engine_audio: AudioStreamPlayer
+var world_audio: Node
 var marker: Node3D
 var marker_ring: MeshInstance3D
 var active_event: int = -1
@@ -82,7 +83,12 @@ func _ready() -> void:
     hud.map.player=player; hud.map.traffic=traffic
     hud.map.landmarks = [{"name":"VELVET TIDE CLUB","position":Vector3(40,0,40),"color":Color("ff55ad")},{"name":"MERCADINHO","position":Vector3(-40,0,-48),"color":Color("f3c66e")}]
     engine_audio=EngineAudio.new(); engine_audio.car=player; add_child(engine_audio)
+    world_audio=load("res://scripts/world_audio.gd").new()
+    add_child(world_audio)
+    on_foot.jumped.connect(func(): world_audio.play_event("jump"))
+    on_foot.footstep.connect(func(): world_audio.play_event("step"))
     apply_settings()
+    hud.set_vehicle_mode(true)
     hud.show_home(career); get_tree().paused=true
 
 func configure_input() -> void:
@@ -129,7 +135,7 @@ func make_marker() -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("pause"):
         on_action("pause",-1)
-    elif event.is_action_pressed("camera"): camera_mode=(camera_mode+1)%3
+    elif event.is_action_pressed("camera") and in_vehicle: camera_mode=1-camera_mode
     elif event.is_action_pressed("reset"): recover_player()
     elif event.is_action_pressed("vehicle_toggle"): interact_world()
     elif event.is_action_pressed("interact"): interact_world()
@@ -170,7 +176,8 @@ func on_action(action: String, index: int) -> void:
             career.low_quality=not career.low_quality; career.save_game(); apply_settings(); hud.show_home(career,active_event>=0)
         "touch":
             hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0)
-        "camera": camera_mode=(camera_mode+1)%3
+        "camera":
+            if in_vehicle: camera_mode=1-camera_mode
         "single":
             hud.show_character_select(false)
         "character":
@@ -196,6 +203,7 @@ func on_action(action: String, index: int) -> void:
 func interact_world() -> void:
     if in_vehicle:
         toggle_vehicle_mode()
+        if is_instance_valid(world_audio): world_audio.play_event("door")
         return
     if active_interior != null:
         active_interior.visible = false
@@ -209,6 +217,7 @@ func interact_world() -> void:
             active_interior = room
             room.visible = true
             on_foot.global_position = room.global_position + Vector3(0,0,3.7)
+            if is_instance_valid(world_audio): world_audio.play_event("door")
             return
     toggle_vehicle_mode()
 
@@ -227,12 +236,15 @@ func toggle_vehicle_mode() -> void:
         on_foot.enabled=false; on_foot.visible=false
         in_vehicle=true
     hud.map.player=player if in_vehicle else on_foot
+    hud.set_vehicle_mode(in_vehicle)
 
 func set_vehicle_mode(value: bool) -> void:
     in_vehicle=value
     player.visible=value; player.enabled=value
     on_foot.visible=not value; on_foot.enabled=not value and active_event<0
     hud.map.player=player if value else on_foot
+    hud.set_vehicle_mode(value)
+    camera_mode=0
 
 func apply_settings() -> void:
     var mobile_device: bool = OS.has_feature("mobile")
@@ -331,7 +343,12 @@ func _physics_process(delta: float) -> void:
         player.steering=Input.get_axis("left","right"); player.handbrake=Input.is_action_pressed("handbrake") or Input.is_action_pressed("slow"); player.boost=Input.is_action_pressed("boost")
     else:
         player.throttle=0; player.steering=0; player.handbrake=false
-    for driver in traffic_ai: driver.step(delta)
+    var focus_position: Vector3 = player.global_position if in_vehicle else on_foot.global_position
+    for driver in traffic_ai:
+        var nearby: bool = driver.car.global_position.distance_to(focus_position) < 190.0
+        if driver.car.visible != nearby: driver.car.visible = nearby
+        driver.car.enabled = nearby
+        if nearby: driver.step(delta)
     if active_event>=0:
         if countdown_time>0:
             countdown_time=maxf(0,countdown_time-delta); hud.countdown.text=str(ceili(countdown_time))
@@ -365,23 +382,24 @@ func _process(delta: float) -> void:
     var actor: Node3D=player if in_vehicle else on_foot
     var forward: Vector3=-actor.global_transform.basis.z
     var actor_speed: float=absf(player.speed) if in_vehicle else 0.0
-    var look: Vector3=actor.position+Vector3.UP*(1.3 if in_vehicle else 1.35)
-    var distance: float = (6.2 + actor_speed * 0.018) if in_vehicle else 4.8
-    var height: float = 2.6 if in_vehicle else 2.25
+    var look: Vector3=actor.position+Vector3.UP*(1.22 if in_vehicle else 1.28)
+    var distance: float = (5.4 + actor_speed * 0.012) if in_vehicle else 3.75
+    var height: float = 2.0 if in_vehicle else 1.72
     var orbit_offset: Vector3 = Vector3(sin(camera_orbit_yaw) * distance, height + camera_orbit_pitch * 4.0, cos(camera_orbit_yaw) * distance)
     var target: Vector3 = actor.position + orbit_offset
     if camera_mode==1:
-        target=actor.position+Vector3.UP*(1.48 if in_vehicle else 1.58)+forward*(0.18 if in_vehicle else 0.08)
+        target=actor.position+Vector3.UP*(1.24 if in_vehicle else 1.58)+forward*(0.12 if in_vehicle else 0.08)
         var first_person_forward: Vector3 = forward.rotated(Vector3.UP,camera_orbit_yaw)
         look=target+first_person_forward*40+Vector3.UP*camera_orbit_pitch*22
-        camera.fov=lerpf(camera.fov,76.0,delta*8)
-        if not in_vehicle and is_instance_valid(on_foot.body_root): on_foot.body_root.visible=false
-        if in_vehicle and is_instance_valid(player.model): player.model.visible=false
+        camera.fov=lerpf(camera.fov,74.0,delta*8)
+        # Keep the car mesh visible so the dashboard, cockpit and steering wheel remain visible.
     else:
         if is_instance_valid(on_foot.body_root): on_foot.body_root.visible=true
         if is_instance_valid(player.model): player.model.visible=true
-    if camera_mode==2:
+    if camera_mode==2 and in_vehicle:
         target=actor.position-forward*4+Vector3.UP*20; look=actor.position+forward*1.4
+    elif not in_vehicle:
+        camera_mode=0
     if camera_mode==0:
         var query:=PhysicsRayQueryParameters3D.create(actor.position+Vector3.UP*1.5,target,1)
         var hit: Dictionary=get_world_3d().direct_space_state.intersect_ray(query)

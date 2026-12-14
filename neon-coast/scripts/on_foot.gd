@@ -7,6 +7,9 @@ var run_speed: float = 8.0
 var jump_velocity: float = 7.2
 var turn_speed: float = 9.5
 var body_root: Node3D
+var step_timer: float = 0.0
+signal jumped
+signal footstep
 var avatar_id: String = "m01"
 const MAX_STEP_HEIGHT: float = 0.38
 
@@ -78,6 +81,7 @@ func _physics_process(delta: float) -> void:
 
     if Input.is_action_just_pressed("jump") and is_on_floor():
         velocity.y = jump_velocity
+        jumped.emit()
     if not is_on_floor():
         velocity.y -= 20.0 * delta
     else:
@@ -85,4 +89,15 @@ func _physics_process(delta: float) -> void:
 
     move_and_slide()
     if is_instance_valid(body_root):
-        body_root.move(Vector2(velocity.x, velocity.z).length())
+        var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+        body_root.move(horizontal_speed)
+        # Subtle airborne body pose supplements the existing walk/run animation clips.
+        var air_tilt: float = -0.12 if not is_on_floor() and velocity.y > 0.0 else (0.06 if not is_on_floor() else 0.0)
+        body_root.rotation.x = lerpf(body_root.rotation.x, air_tilt, minf(1.0, delta * 8.0))
+        if is_on_floor() and horizontal_speed > 1.0:
+            step_timer -= delta
+            if step_timer <= 0.0:
+                footstep.emit()
+                step_timer = 0.42 if horizontal_speed < run_speed * 0.8 else 0.31
+        else:
+            step_timer = 0.0
