@@ -3,6 +3,7 @@ signal action_requested(action: String, index: int)
 signal keypad_submitted(code: String, target: String)
 signal keypad_cancelled
 signal punch_thrown(direction: Vector2)
+signal menu_visibility_changed(visible: bool)
 var brand: Label
 const Catalog = preload("res://scripts/catalog.gd")
 const Minimap = preload("res://scripts/minimap.gd")
@@ -206,6 +207,7 @@ func button(parent: Node, text: String, action: String, index: int = -1, disable
 
 func begin_menu(title: String, subtitle: String) -> void:
     overlay.show(); dashboard.hide(); touch.active=false; touch.clear(); touch.queue_redraw()
+    menu_visibility_changed.emit(true)
     if is_instance_valid(version_label): version_label.hide()
     for child in menu_box.get_children(): menu_box.remove_child(child); child.queue_free()
     label(menu_box,"L E R O Y",15).modulate=Color("60dac5")
@@ -312,6 +314,7 @@ func hide_menu() -> void:
     # Keep the speedometer clear of the touch pedals, even after toggling touch.
     lower.offset_top=-176 if not mobile else -430; lower.offset_bottom=-36 if not mobile else -290
     overlay.hide(); dashboard.show(); set_hud_visible(hud_visible); touch.queue_redraw()
+    menu_visibility_changed.emit(false)
 
 func _unhandled_input(event: InputEvent) -> void:
     if overlay.visible and event.is_action_pressed("pause"):
