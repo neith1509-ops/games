@@ -54,15 +54,12 @@ func _physics_process(delta: float) -> void:
         return
     var forward_input := Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
     var side_input := Input.get_axis("left", "right")
-    var input_vector := Vector2(side_input, -forward_input)
-    if input_vector.length() > 1.0:
-        input_vector = input_vector.normalized()
-    if input_vector.length() > 0.08:
-        rotation.y = lerp_angle(rotation.y, atan2(-input_vector.x, -input_vector.y), minf(1.0, delta * turn_speed))
-    var direction := -global_transform.basis.z * -forward_input + global_transform.basis.x * side_input
+    var direction := -global_transform.basis.z * forward_input + global_transform.basis.x * side_input
     direction.y = 0.0
     if direction.length() > 1.0:
         direction = direction.normalized()
+    if direction.length() > 0.08:
+        rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * turn_speed))
     velocity.x = direction.x * walk_speed
     velocity.z = direction.z * walk_speed
     if not is_on_floor():
