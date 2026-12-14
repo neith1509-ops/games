@@ -67,9 +67,9 @@ func set_crouch(value: float) -> void:
         crouching = value > 0.5
         if not crouching: crouch_modifier.amount = 0.0
 
-func play_punch() -> void:
+func play_punch(direction: Vector2 = Vector2.ZERO, is_crouched: bool = false, airborne: bool = false) -> void:
     if is_instance_valid(punch_modifier):
-        punch_modifier.trigger()
+        punch_modifier.trigger(direction, is_crouched, airborne)
 
 func set_airborne(value: bool) -> void:
     if is_instance_valid(jump_modifier):
