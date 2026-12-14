@@ -107,7 +107,7 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event.is_action_pressed("reset"): recover_player()
     elif event.is_action_pressed("vehicle_toggle"): interact_world()
     elif event.is_action_pressed("interact"): interact_world()
-    elif event is InputEventScreenDrag and hud.mobile and event.position.x > get_viewport_rect().size.x * 0.55 and event.position.y < get_viewport_rect().size.y * 0.68:
+    elif event is InputEventScreenDrag and hud.mobile and event.position.x > get_viewport().get_visible_rect().size.x * 0.55 and event.position.y < get_viewport().get_visible_rect().size.y * 0.68:
         camera_orbit_yaw = wrapf(camera_orbit_yaw - event.relative.x * 0.006, -PI, PI)
         camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.003, -0.12, 0.42)
     elif event.is_action_pressed("career"):
