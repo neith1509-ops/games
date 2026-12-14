@@ -371,9 +371,11 @@ func set_access_open(target: String, opened: bool) -> void:
 
 func _sound() -> void:
     for data in [[Music.music(), Vector3(0, 3, 22), 70.0], [Music.ambience(), Vector3(-10, 2, 8), 40.0]]:
+        if data[0] == null:
+            continue
         var player := AudioStreamPlayer3D.new(); add_child(player)
         player.stream = data[0]; player.position = data[1]; player.max_distance = data[2]
-        player.unit_size = 9.0; player.autoplay = true
+        player.unit_size = 9.0; player.volume_db = -14.0
         speakers.append(player)
         player.play()
 
