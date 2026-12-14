@@ -309,7 +309,7 @@ func _make_access_panel(parent: Node3D, pos: Vector3, caption: String) -> void:
     var screen := Label3D.new()
     panel.add_child(screen)
     screen.position = Vector3(0, 0.48, -0.075)
-    screen.text = caption + "\\n••••"
+    screen.text = caption + "  /  ••••"
     screen.font_size = 24
     screen.pixel_size = 0.004
     screen.modulate = Color("76f5d1")
