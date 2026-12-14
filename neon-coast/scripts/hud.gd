@@ -37,6 +37,20 @@ func _ready() -> void:
     root.theme=theme
     dashboard=Control.new(); root.add_child(dashboard); dashboard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); dashboard.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var left := VBoxContainer.new(); dashboard.add_child(left); left.position=Vector2(26,20)
+    var info_panel := Panel.new(); dashboard.add_child(info_panel)
+    info_panel.position=Vector2(14,12); info_panel.size=Vector2(286,112); info_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    var info_style := StyleBoxFlat.new(); info_style.bg_color=Color(0.015,0.035,0.055,0.82)
+    info_style.border_color=Color(0.86,0.57,0.36,0.78); info_style.set_border_width_all(1)
+    info_style.set_corner_radius_all(16); info_panel.add_theme_stylebox_override("panel",info_style)
+    dashboard.move_child(info_panel,0)
+    var speed_panel := Panel.new(); dashboard.add_child(speed_panel)
+    speed_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+    speed_panel.offset_left=-286; speed_panel.offset_top=-190; speed_panel.offset_right=-18; speed_panel.offset_bottom=-18
+    speed_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    var speed_style := StyleBoxFlat.new(); speed_style.bg_color=Color(0.015,0.035,0.055,0.84)
+    speed_style.border_color=Color(0.35,0.78,0.72,0.78); speed_style.set_border_width_all(1)
+    speed_style.set_corner_radius_all(18); speed_panel.add_theme_stylebox_override("panel",speed_style)
+    dashboard.move_child(speed_panel,0)
     var title := label(left,"L E R O Y  /  MERIDIAN",22); title.modulate=Color("d9c6a2")
     stats=label(left,"",17)
     race_label=label(left,"",18)
