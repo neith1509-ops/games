@@ -41,6 +41,7 @@ var test_mode: bool = false
 var vip_access_granted: bool = false
 var vip_dialog: ConfirmationDialog
 var vip_code_input: LineEdit
+var citizen_dialog: AcceptDialog
 const VIP_ACCESS_CODE: String = "6742"
 
 func start_lan_host() -> void:
@@ -92,6 +93,7 @@ func _ready() -> void:
     make_marker()
     hud=HUD.new(); add_child(hud); hud.action_requested.connect(on_action)
     _setup_vip_access()
+    _setup_citizen_dialog()
     hud.map.player=player; hud.map.traffic=traffic
     hud.map.landmarks = [{"name":"VELVET TIDE CLUB","position":Vector3(40,0,40),"color":Color("ff55ad")},{"name":"MERCADINHO","position":Vector3(-40,0,-48),"color":Color("f3c66e")}]
     engine_audio=EngineAudio.new(); engine_audio.car=player; add_child(engine_audio)
@@ -252,6 +254,30 @@ func _check_vip_code() -> void:
     else:
         hud.hint.text = "ACCESS DENIED  /  CHECK THE CODE"
 
+
+func _setup_citizen_dialog() -> void:
+    citizen_dialog = AcceptDialog.new()
+    citizen_dialog.title = "CITY RESIDENT"
+    citizen_dialog.dialog_text = ""
+    add_child(citizen_dialog)
+
+func _talk_to_nearest_citizen() -> bool:
+    var nearest: Node3D = null
+    var nearest_distance: float = 3.6
+    for citizen in city.citizens:
+        if not is_instance_valid(citizen) or not citizen.visible:
+            continue
+        var distance: float = on_foot.global_position.distance_to(citizen.global_position)
+        if distance < nearest_distance:
+            nearest = citizen
+            nearest_distance = distance
+    if nearest == null:
+        return false
+    citizen_dialog.title = nearest.resident_name.to_upper()
+    citizen_dialog.dialog_text = nearest.get_dialogue(city.world_hour)
+    citizen_dialog.popup_centered(Vector2i(420, 190))
+    return true
+
 func _inside_vip_zone(pos: Vector3) -> bool:
     # Club block origin is (40, 0, 40); VIP deck occupies local x 12.5..25.5 and z -6.5..5.5.
     var local := pos - Vector3(40, 0, 40)
@@ -263,6 +289,8 @@ func interact_world() -> void:
         if on_foot.global_position.distance_to(vip_entry) <= 3.2:
             _request_vip_access()
             return
+    if not in_vehicle and active_interior == null and _talk_to_nearest_citizen():
+        return
     if in_vehicle:
         toggle_vehicle_mode()
         if is_instance_valid(world_audio): world_audio.play_event("door")
