@@ -10,6 +10,8 @@ var crowd: Array = []
 var people: Node3D
 var speakers: Array = []
 var clock: float = 0.0
+var entry_door: MeshInstance3D
+var vip_door: MeshInstance3D
 
 func _ready() -> void:
     _shell()
@@ -19,6 +21,8 @@ func _ready() -> void:
     _vip()
     _private_rooms()
     _sound()
+    position.y = -7.5
+    _hidden_entrance()
     Models.batch_static(self, 260)
 
 func _glow(color: Color, energy: float = 2.5) -> StandardMaterial3D:
@@ -57,8 +61,13 @@ func _shell() -> void:
     _block(Vector3(0, 0.02, 11), Vector3(54, 0.04, 38), Models.pbr("roof", 3.0, Color("2c2430"), 0.3))
     _block(Vector3(0, 3.5, 30), Vector3(54, 7, 0.5), wall, true)
     for side in [-1, 1]:
-        _block(Vector3(side * 27, 3.5, 11), Vector3(0.5, 7, 38), wall, true)
-        # Front wall leaves a 6 m doorway.
+        if side < 0:
+            # West wall has a narrow service opening connected to the hidden stairwell.
+            _block(Vector3(side * 27, 3.5, -4.5), Vector3(0.5, 7, 7), wall, true)
+            _block(Vector3(side * 27, 3.5, 19), Vector3(0.5, 7, 22), wall, true)
+        else:
+            _block(Vector3(side * 27, 3.5, 11), Vector3(0.5, 7, 38), wall, true)
+        # The former street-facing doorway is closed. Access is through the concealed alley stair.
         _block(Vector3(side * 15, 3.5, -8), Vector3(24, 7, 0.5), wall, true)
         _block(Vector3(side * 26.6, 3.5, 11), Vector3(0.1, 6.8, 37), inner)
     _block(Vector3(0, 5.6, -8), Vector3(6, 2.8, 0.5), wall, true)
@@ -210,6 +219,8 @@ func _vip() -> void:
     for z in [-4.5, 3.5]:
         _block(Vector3(12.55, 1.55, z), Vector3(0.08, 0.08, 4), gold)
         _block(Vector3(12.55, 1.1, z), Vector3(0.08, 0.95, 0.08), gold)
+    vip_door = Models.solid(self, Vector3(13.3, 1.4, -0.5), Vector3(0.18, 2.2, 2.8), Models.material(Color("17131b"), 0.8), false)
+    _make_access_panel(self, Vector3(11.8, 1.45, -0.5), "VIP ACCESS")
     _sofa(Vector3(20, 0.6, 3.8), 0.0, velvet)
     _sofa(Vector3(20, 0.6, -4.8), PI, velvet)
     _sofa(Vector3(24.6, 0.6, -0.5), PI / 2, velvet)
@@ -248,6 +259,76 @@ func _private_rooms() -> void:
     _npc("m01", Vector3(20.5, 0, 14.4), PI, "m_gestic_talk_relaxed_01")
     _npc("female", Vector3(19.5, 0, 23.2), PI / 2, "f_dancing_cool", "emerald")
     _npc("f08", Vector3(22.5, 0, 24.6), PI / 2, "f_cheer_01")
+
+func _hidden_entrance() -> void:
+    # Street-level alley hardware is lifted back above the underground club shell.
+    var street := Node3D.new()
+    street.name = "HiddenAlleyEntrance"
+    add_child(street)
+    street.position.y = 7.5
+    var concrete := Models.pbr("sidewalk", 2.0, Color("35383a"))
+    var dark := Models.material(Color("17191d"), 0.8)
+    var metal := Models.material(Color("292d31"), 0.55)
+    Models.solid(street, Vector3(-30.2, 0.05, -5.2), Vector3(4.4, 0.18, 4.4), concrete, true)
+    # Narrow stairwell descends from the camouflaged alley door to the club's west service opening.
+    for i in 16:
+        var step_y: float = -0.22 - i * 0.45
+        var step_z: float = -4.35 + i * 0.82
+        Models.solid(street, Vector3(-28.5, step_y, step_z), Vector3(3.0, 0.24, 0.88), concrete, true)
+    Models.solid(street, Vector3(-30.15, -3.55, 1.9), Vector3(0.16, 7.2, 14.0), dark, true)
+    Models.solid(street, Vector3(-26.85, -3.55, 1.9), Vector3(0.16, 7.2, 14.0), dark, true)
+    Models.solid(street, Vector3(-28.5, -7.12, 8.0), Vector3(3.0, 0.18, 1.8), concrete, true)
+    # Camouflaged surface door and a physical illuminated keypad.
+    var hidden_door := Models.solid(street, Vector3(-30.95, 1.2, -5.2), Vector3(0.16, 2.35, 2.3), dark, false)
+    hidden_door.name = "DisguisedAlleyDoor"
+    _make_access_panel(street, Vector3(-30.72, 1.45, -3.55), "SERVICE ACCESS")
+    # The stairwell terminates at the club interior. The door is visual and is hidden on successful entry.
+    entry_door = Models.solid(self, Vector3(-26.72, 1.4, 3.4), Vector3(0.16, 2.2, 2.8), metal, false)
+    entry_door.name = "UndergroundEntryDoor"
+
+func _make_access_panel(parent: Node3D, pos: Vector3, caption: String) -> void:
+    var panel := Node3D.new()
+    parent.add_child(panel)
+    panel.position = pos
+    panel.rotation.y = PI / 2.0
+    var casing := MeshInstance3D.new()
+    var casing_mesh := BoxMesh.new()
+    casing_mesh.size = Vector3(1.0, 1.45, 0.12)
+    casing.mesh = casing_mesh
+    casing.material_override = Models.material(Color("10161a"), 0.35)
+    panel.add_child(casing)
+    var screen := Label3D.new()
+    panel.add_child(screen)
+    screen.position = Vector3(0, 0.48, -0.075)
+    screen.text = caption + "\\n••••"
+    screen.font_size = 24
+    screen.pixel_size = 0.004
+    screen.modulate = Color("76f5d1")
+    screen.outline_size = 5
+    screen.shaded = false
+    for row in 3:
+        for col in 3:
+            var key := MeshInstance3D.new()
+            var key_mesh := BoxMesh.new()
+            key_mesh.size = Vector3(0.22, 0.18, 0.07)
+            key.mesh = key_mesh
+            key.position = Vector3(-0.29 + col * 0.29, 0.08 - row * 0.25, -0.105)
+            key.material_override = Models.material(Color("33434a"), 0.3)
+            panel.add_child(key)
+    var enter_key := MeshInstance3D.new()
+    var enter_mesh := BoxMesh.new()
+    enter_mesh.size = Vector3(0.58, 0.15, 0.07)
+    enter_key.mesh = enter_mesh
+    enter_key.position = Vector3(0, -0.62, -0.105)
+    enter_key.material_override = Models.material(Color("4a8e75"), 0.25)
+    panel.add_child(enter_key)
+
+func set_access_open(target: String, opened: bool) -> void:
+    if target == "club" and is_instance_valid(entry_door):
+        entry_door.visible = not opened
+    elif target == "vip" and is_instance_valid(vip_door):
+        vip_door.visible = not opened
+
 
 func _sound() -> void:
     for data in [[Music.music(), Vector3(0, 3, 22), 70.0], [Music.ambience(), Vector3(-10, 2, 8), 40.0]]:
