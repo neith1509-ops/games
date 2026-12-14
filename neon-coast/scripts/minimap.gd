@@ -7,6 +7,14 @@ var next_gate: int = 1
 var landmarks: Array = []
 var expanded: bool = false
 
+func set_expanded(value: bool) -> void:
+    expanded = value
+    custom_minimum_size = Vector2(300,300) if expanded else Vector2(210,210)
+    size = custom_minimum_size
+    position = Vector2(20,20) if expanded else Vector2(26,140)
+    z_index = 20 if expanded else 0
+    queue_redraw()
+
 func point(pos: Vector3) -> Vector2:
     var size: float = 300.0 if expanded else 210.0
     var scale: float = 0.46 if expanded else 0.34
@@ -15,11 +23,7 @@ func point(pos: Vector3) -> Vector2:
 
 func _gui_input(event: InputEvent) -> void:
     if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
-        expanded = not expanded
-        custom_minimum_size = Vector2(300,300) if expanded else Vector2(210,210)
-        size = custom_minimum_size
-        position = Vector2(20,20) if expanded else Vector2(26,140)
-        queue_redraw()
+        set_expanded(not expanded)
         accept_event()
 
 func _draw() -> void:
@@ -39,7 +43,7 @@ func _draw() -> void:
     if route.size()>1:
         for i in route.size(): draw_line(point(route[i]),point(route[(i+1)%route.size()]),Color("f6bb73"),2,true)
         draw_circle(point(route[next_gate%route.size()]),5,Color("fff4cc"))
-    draw_rect(Rect2(point(Vector3(-160,0,27))-Vector2(3,3),Vector2(6,6)),Color("53e0c5"))
+    # Player arrow and landmarks replace the obsolete fixed garage marker.
     for car in traffic:
         if is_instance_valid(car): draw_circle(point(car.position),1.7,Color("8e9fa8"))
     for driver in racers:
