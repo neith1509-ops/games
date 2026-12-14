@@ -14,8 +14,12 @@ var entry_door: MeshInstance3D
 var surface_door: MeshInstance3D
 var vip_door: MeshInstance3D
 var vip_room_doors: Array[MeshInstance3D] = []
+var access_doors_root: Node3D
 
 func _ready() -> void:
+    access_doors_root = Node3D.new()
+    access_doors_root.name = "AnimatedAccessDoors"
+    add_child(access_doors_root)
     _shell()
     _outside()
     _dance_floor()
@@ -221,7 +225,7 @@ func _vip() -> void:
     for z in [-4.5, 3.5]:
         _block(Vector3(12.55, 1.55, z), Vector3(0.08, 0.08, 4), gold)
         _block(Vector3(12.55, 1.1, z), Vector3(0.08, 0.95, 0.08), gold)
-    vip_door = Models.solid(self, Vector3(13.3, 1.4, -0.5), Vector3(0.18, 2.2, 2.8), Models.material(Color("17131b"), 0.8), false)
+    vip_door = Models.solid(access_doors_root, Vector3(13.3, 1.4, -0.5), Vector3(0.18, 2.2, 2.8), Models.material(Color("17131b"), 0.8), false)
     _make_access_panel(self, Vector3(11.8, 1.45, -0.5), "VIP ACCESS")
     _sofa(Vector3(20, 0.6, 3.8), 0.0, velvet)
     _sofa(Vector3(20, 0.6, -4.8), PI, velvet)
@@ -252,7 +256,7 @@ func _private_rooms() -> void:
         _block(Vector3(14.86, 2.95, z), Vector3(0.06, 0.06, 2.2), _glow(neon[i], 3.5))
         _block(Vector3(26.4, 2.6, z), Vector3(0.08, 0.1, 5.4), _glow(neon[i], 3.0))
         _sofa(Vector3(24.8, 0, z), PI / 2, velvet)
-        var room_door := Models.solid(self, Vector3(15.2, 1.4, z), Vector3(0.16, 2.2, 2.0), Models.material(Color("17131b"), 0.8), false)
+        var room_door := Models.solid(access_doors_root, Vector3(15.2, 1.4, z), Vector3(0.16, 2.2, 2.0), Models.material(Color("17131b"), 0.8), false)
         vip_room_doors.append(room_door)
         _make_access_panel(self, Vector3(14.2, 1.45, z), "PRIVATE LOUNGE")
         Models.cylinder(self, Vector3(21.4, FLOOR + 0.45, z + 1.7), 0.45, 0.06, Color("c79b4a"))
@@ -288,7 +292,7 @@ func _hidden_entrance() -> void:
     surface_door.name = "DisguisedAlleyDoor"
     _make_access_panel(street, Vector3(-30.72, 1.45, -3.55), "SERVICE ACCESS")
     # The stairwell terminates at the club interior. The door is visual and is hidden on successful entry.
-    entry_door = Models.solid(self, Vector3(-26.72, 1.4, 3.4), Vector3(0.16, 2.2, 2.8), metal, false)
+    entry_door = Models.solid(access_doors_root, Vector3(-26.72, 1.4, 3.4), Vector3(0.16, 2.2, 2.8), metal, false)
     entry_door.name = "UndergroundEntryDoor"
 
 func _make_access_panel(parent: Node3D, pos: Vector3, caption: String) -> void:
@@ -320,6 +324,15 @@ func _make_access_panel(parent: Node3D, pos: Vector3, caption: String) -> void:
             key.position = Vector3(-0.29 + col * 0.29, 0.08 - row * 0.25, -0.105)
             key.material_override = Models.material(Color("33434a"), 0.3)
             panel.add_child(key)
+            var digit := Label3D.new()
+            digit.text = str(row * 3 + col + 1)
+            digit.position = key.position + Vector3(0, 0, -0.045)
+            digit.font_size = 26
+            digit.pixel_size = 0.003
+            digit.modulate = Color("8fffe0")
+            digit.outline_size = 4
+            digit.shaded = false
+            panel.add_child(digit)
     var enter_key := MeshInstance3D.new()
     var enter_mesh := BoxMesh.new()
     enter_mesh.size = Vector3(0.58, 0.15, 0.07)
