@@ -151,6 +151,8 @@ func get_dialogue(hour: int) -> String:
         return "%s: Taking a short break before heading back out." % resident_name
     if hour >= 18 and hour < 22:
         return "%s: The day is winding down. I'll be home later." % resident_name
+    if not conversation.is_empty():
+        return "%s: %s" % [resident_name, conversation[randi() % conversation.size()]]
     if district_name == "OLD QUARTER":
         return "%s: The old quarter has some of the best little shops in town." % resident_name
     if district_name == "SUNSET BEACH":
