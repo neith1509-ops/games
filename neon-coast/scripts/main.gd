@@ -438,6 +438,7 @@ func _process(delta: float) -> void:
     else:
         if is_instance_valid(on_foot.body_root): on_foot.body_root.visible = not in_vehicle or camera_mode==0
         if is_instance_valid(player.model): player.model.visible=true
+    if is_instance_valid(on_foot.body_root): on_foot.body_root.visible = not in_vehicle or camera_mode==0
     if is_instance_valid(cockpit_hands): cockpit_hands.visible = camera_mode==1 and in_vehicle
     if camera_mode==2 and in_vehicle:
         target=actor.position-forward*4+Vector3.UP*20; look=actor.position+forward*1.4
