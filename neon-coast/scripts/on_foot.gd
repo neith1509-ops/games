@@ -20,7 +20,7 @@ func _ready() -> void:
     collider.position.y = 0.9
     add_child(collider)
     body_root = Character.new()
-    body_root.avatar = "male"
+    body_root.avatar = "m01"
     body_root.curvy = false
     add_child(body_root)
 
