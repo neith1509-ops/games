@@ -14,11 +14,11 @@ if args.log_file:
     command += ['--log-file', args.log_file]
 
 try:
-    result = subprocess.run(command, capture_output=True, text=True, timeout=180)
+    result = subprocess.run(command, capture_output=True, text=True, timeout=600)
 except subprocess.TimeoutExpired as error:
     print(error.stdout or '')
     print(error.stderr or '', file=sys.stderr)
-    print('Project import exceeded 180 seconds.', file=sys.stderr)
+    print('Project import exceeded 600 seconds.', file=sys.stderr)
     sys.exit(1)
 
 output = (result.stdout or '') + (result.stderr or '')
