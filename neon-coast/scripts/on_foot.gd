@@ -1,6 +1,6 @@
 extends CharacterBody3D
 ## Third-person on-foot controller with camera-relative movement and a small curb step.
-const Character = preload("res://scripts/character.gd")
+const Placeholder = preload("res://scripts/protagonist_placeholder.gd")
 var enabled: bool = false
 var walk_speed: float = 5.2
 var run_speed: float = 8.0
@@ -16,7 +16,6 @@ signal crouch_changed(is_crouched: bool)
 signal jumped
 signal footstep
 signal punched
-var avatar_id: String = "m02"
 var interaction_state: String = ""
 const MAX_STEP_HEIGHT: float = 0.38
 
@@ -33,27 +32,14 @@ func _ready() -> void:
     body_collider.shape = body_capsule
     body_collider.position.y = 0.88
     add_child(body_collider)
-    _build_visual()
+    _build_body()
 
-func set_avatar(value: String) -> void:
-    if value not in ["m01", "m02", "f01", "f03", "f08"]:
-        value = "m02"
-    if avatar_id == value and is_instance_valid(body_root):
-        return
-    avatar_id = value
-    if is_inside_tree():
-        _build_visual()
-
-func _build_visual() -> void:
+func _build_body() -> void:
     if is_instance_valid(body_root):
-        remove_child(body_root)
-        body_root.queue_free()
-    body_root = Character.new()
-    body_root.avatar = avatar_id
-    body_root.outfit = {"m02": "leroy_m", "f08": "leroy_f"}.get(avatar_id, "")
-    body_root.curvy = avatar_id.begins_with("f")
-    body_root.athletic = avatar_id.begins_with("m")
+        return
+    body_root = Placeholder.new()
     add_child(body_root)
+    body_root.set_crouch(1.0 if crouched else 0.0)
 
 func toggle_crouch() -> void:
     if interaction_state != "":

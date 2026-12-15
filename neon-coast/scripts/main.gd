@@ -42,7 +42,6 @@ var countdown_time: float = 0
 var camera_mode: int = 0
 var camera_orbit_yaw: float = 0.0
 var camera_orbit_pitch: float = 0.06
-var selected_avatar: String = "m02"
 var recovering: float = 0
 var finish_result: Dictionary = {}
 var test_mode: bool = false
@@ -85,7 +84,6 @@ func _ready() -> void:
     multiplayer.connection_failed.connect(func(): hud.show_lan_status("CONNECTION FAILED. CHECK IP AND WI-FI."))
     multiplayer.server_disconnected.connect(func(): hud.show_lan_status("DISCONNECTED FROM HOST."))
     if not test_mode: career.load_game()
-    selected_avatar = career.avatar
     make_environment()
     city=City.new(); add_child(city)
     # Hidden house interiors must not leave invisible collision walls in the city.
@@ -94,7 +92,7 @@ func _ready() -> void:
     player=Vehicle.new(); player.is_player=true; add_child(player)
     player.configure(career.selected,career.level(career.selected)); player.respawn(Vector3(-120,0,63),Vector3.FORWARD)
     player.visible=false; player.enabled=false
-    on_foot=OnFoot.new(); add_child(on_foot); on_foot.set_avatar(selected_avatar)
+    on_foot=OnFoot.new(); add_child(on_foot)
     # Start outside at the player's home/garage, never inside a resident's private interior.
     active_interior=null
     outside_position=Vector3(-124.0,0.2,63.0)
@@ -109,7 +107,7 @@ func _ready() -> void:
         car.respawn(points[0],(points[1]-points[0]).normalized())
         traffic.append(car); traffic_ai.append(Driver.new(car,points,12.0+(i%4)*1.5))
     make_marker()
-    hud=HUD.new(); add_child(hud); hud.selected_avatar=selected_avatar; hud.action_requested.connect(on_action)
+    hud=HUD.new(); add_child(hud); hud.action_requested.connect(on_action)
     on_foot.crouch_changed.connect(_on_crouch_changed)
     _on_crouch_changed(on_foot.crouched)
     hud.menu_visibility_changed.connect(set_menu_music)
@@ -295,16 +293,6 @@ func on_action(action: String, index: int) -> void:
             if in_vehicle: camera_mode=1-camera_mode
         "map":
             hud.hide_menu(); get_tree().paused=false; hud.map.call("set_expanded",true)
-        "single":
-            hud.selected_avatar = selected_avatar
-            hud.show_character_select(false)
-        "character":
-            selected_avatar = "m02" if index == 0 else "f08"
-            career.avatar = selected_avatar
-            career.save_game()
-            on_foot.set_avatar(selected_avatar)
-            hud.selected_avatar = selected_avatar
-            hud.show_character_select(hud.multiplayer_mode)
         "first_person":
             camera_mode = 1
         "multiplayer":

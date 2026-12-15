@@ -1,12 +1,9 @@
 extends Node3D
-## Rigged adult avatars (Microsoft Rocketbox, MIT), used by the player and club NPCs.
+## Rigged adult avatars (Microsoft Rocketbox, MIT), used by city and club NPCs.
 const DIR = "res://assets/character/"
 ## Girth added around each bone, weighted by the vertex's skin weights.
 const CURVES = {"Pelvis": 0.13, "Thigh": 0.095, "Calf": 0.03, "Spine2": 0.04}
 ## Subtle athletic shaping for male avatars: chest, arms and legs, without changing the waist or hips.
-## Loose cargo trousers and jacket volume for the protagonists.
-const LEROY_M = {"Calf": 0.12, "Thigh": 0.05, "Spine2": 0.015, "UpperArm": 0.04}
-const LEROY_F = {"Calf": 0.2, "Thigh": 0.07, "Pelvis": 0.05, "Spine2": 0.03}
 const ATHLETIC_CURVES = {"Thigh": 0.035, "Calf": 0.018, "Spine2": 0.055, "UpperArm": 0.045, "Forearm": 0.022}
 static var meshes: Dictionary = {}
 static var clips: Dictionary = {}
@@ -151,8 +148,6 @@ func _shape(instance: MeshInstance3D, skeleton: Skeleton3D) -> ArrayMesh:
                 var bone: int = bones[joints[v * per + k]]
                 var name: String = skeleton.get_bone_name(bone).get_slice(" ", skeleton.get_bone_name(bone).get_slice_count(" ") - 1)
                 var profile: Dictionary = CURVES if curvy else (ATHLETIC_CURVES if athletic else {})
-                if outfit.begins_with("leroy"):
-                    profile = LEROY_M if outfit == "leroy_m" else LEROY_F
                 if not profile.has(name):
                     continue
                 var centre: Vector3 = skeleton.get_bone_global_rest(bone).origin
@@ -183,7 +178,6 @@ func _skin_material(label: String) -> StandardMaterial3D:
         mat.albedo_texture = load(base + "opacity_color.png")
         mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
         mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-        if outfit.begins_with("leroy"): mat.albedo_color = Color(0.2, 0.18, 0.2)
     else:
         var custom_outfit_body: bool = outfit != "" and part == "body"
         mat.albedo_texture = load(DIR + "dress_%s.jpg" % outfit if custom_outfit_body else base + part + "_color.jpg")

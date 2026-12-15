@@ -9,7 +9,6 @@ var selected: int = 0
 var upgrades: Dictionary = {}
 var sound: bool = true
 var low_quality: bool = OS.has_feature("mobile")
-var avatar: String = "m02" # NEITH; f08 selects MIA.
 
 func _init(save_path: String = "user://career.json") -> void:
     path = save_path
@@ -61,7 +60,7 @@ func upgrade() -> bool:
     return true
 
 func save_game() -> bool:
-    var data: Dictionary = {"version":1,"credits":credits,"results":results,"owned":owned,"selected":selected,"upgrades":upgrades,"sound":sound,"low_quality":low_quality,"avatar":avatar}
+    var data: Dictionary = {"version":1,"credits":credits,"results":results,"owned":owned,"selected":selected,"upgrades":upgrades,"sound":sound,"low_quality":low_quality}
     var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
     if file == null:
         push_warning("Career could not be saved: " + str(FileAccess.get_open_error()))
@@ -105,5 +104,3 @@ func _apply(data: Dictionary) -> void:
         selected = 0
     sound = bool(data.get("sound",true))
     low_quality = bool(data.get("low_quality",low_quality))
-    var saved_avatar: String = str(data.get("avatar","m02"))
-    avatar = saved_avatar if saved_avatar in ["m02","f08"] else "m02"
