@@ -228,7 +228,17 @@ func register_business_interior(block: Node3D, title: String, style: String, wid
         for z in [-5.5, -2.5, 1.0]:
             Models.solid(room, Vector3(x, 1.25, z), Vector3(1.0, 2.5, 0.55), wall, true)
             Models.solid(room, Vector3(x, 2.58, z), Vector3(1.08, 0.12, 0.62), wood)
-    if style == "executive":
+    if style == "market":
+        # Grocery aisles with walkable gaps, checkout and refrigerated display cases.
+        for x in [-3.9, 0.0, 3.9]:
+            Models.solid(room, Vector3(x, 1.05, -0.6), Vector3(0.48, 2.1, 5.4), wood, true)
+            for y in [0.55, 1.15, 1.75]:
+                Models.solid(room, Vector3(x, y, -0.6), Vector3(1.05, 0.08, 5.5), trim)
+        for x in [-5.4, 5.4]:
+            Models.solid(room, Vector3(x, 1.45, -3.0), Vector3(1.5, 2.9, 4.6), Models.material(Color("9cb8b5"), 0.18), true)
+        Models.solid(room, Vector3(0, 0.8, 4.1), Vector3(5.8, 1.2, 0.9), Models.material(Color("5b4030")), true)
+        Models.solid(room, Vector3(0, 1.45, 4.1), Vector3(5.9, 0.12, 0.95), trim)
+    elif style == "executive":
         for x in [-3.8, 3.8]:
             Models.solid(room, Vector3(x, 0.82, 1.8), Vector3(2.4, 0.12, 1.4), wood, true)
             Models.solid(room, Vector3(x, 1.55, 1.8), Vector3(0.12, 1.35, 0.12), trim)
@@ -263,15 +273,18 @@ func market(block: Node3D) -> void:
     var glass := Models.material(Color("6c9aa3"),0.18)
     Models.solid(block,Vector3(0,4.2,0),Vector3(18,8.4,15),wall,true)
     Models.solid(block,Vector3(0,8.5,0),Vector3(19,0.35,16),Models.pbr("roof",2.0,Color("3a2d3e")),true)
-    Models.solid(block,Vector3(0,2.1,-7.65),Vector3(17,4.2,0.25),trim,true)
-    for x in [-5.2,5.2]:
+    # Split the front wall around a real doorway instead of sealing the entrance.
+    for x in [-5.3,5.3]:
+        Models.solid(block,Vector3(x,2.1,-7.65),Vector3(7.4,4.2,0.25),trim,true)
         Models.solid(block,Vector3(x,3.2,-7.82),Vector3(4.2,2.4,0.08),glass)
         Models.solid(block,Vector3(x,4.45,-7.9),Vector3(4.35,0.12,0.12),trim)
-    Models.solid(block,Vector3(0,2.0,-7.9),Vector3(2.0,4.0,0.12),trim,true)
-    Models.solid(block,Vector3(0,2.0,-8.0),Vector3(1.45,3.3,0.06),glass)
+    Models.solid(block,Vector3(0,6.35,-7.65),Vector3(3.2,4.1,0.25),trim,true)
+    Models.solid(block,Vector3(-1.25,2.1,-7.9),Vector3(0.12,4.2,0.18),trim)
+    Models.solid(block,Vector3(1.25,2.1,-7.9),Vector3(0.12,4.2,0.18),trim)
     Models.solid(block,Vector3(0,5.0,-8.2),Vector3(17.5,0.35,1.4),Models.material(Color("8e365c")))
     var sign := Label3D.new(); block.add_child(sign); sign.position=Vector3(0,6.3,-8.3); sign.text="MERCADINHO"; sign.font_size=74; sign.pixel_size=0.02; sign.modulate=Color("ffe3a6"); sign.outline_size=12; sign.visibility_range_end=190
     Models.solid(block,Vector3(0,0.18,-11.0),Vector3(8,0.3,5),Models.pbr("sidewalk",2.0),true)
+    register_business_interior(block,"MERCADINHO","market",18.0,15.0)
 
 func furnish(block: Node3D) -> void:
     var iron := Models.material(Color("272d30"),0.7)
