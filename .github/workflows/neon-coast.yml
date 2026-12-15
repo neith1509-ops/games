@@ -62,10 +62,37 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rm -rf neon-coast/addons/phantom_camera neon-coast/addons/gut
-          mkdir -p neon-coast/addons/phantom_camera neon-coast/addons/gut
+          rm -rf neon-coast/addons/phantom_camera neon-coast/addons/gut neon-coast/addons/proton_scatter neon-coast/addons/limboai
+          mkdir -p neon-coast/addons/phantom_camera neon-coast/addons/gut neon-coast/addons/proton_scatter
           cp -a vendor/phantom-camera/addons/phantom_camera/. neon-coast/addons/phantom_camera/
           cp -a vendor/gut/addons/gut/. neon-coast/addons/gut/
+          cp -a vendor/proton_scatter/addons/proton_scatter/. neon-coast/addons/proton_scatter/
+          LIMBOAI_URL="https://github.com/limbonaut/limboai/releases/download/v1.5.0/limboai%2Bv1.5.0.gdextension-4.4.zip"
+          curl --fail --location --retry 3 "$LIMBOAI_URL" -o /tmp/limboai-gdextension.zip
+          echo "52634c8521e7ad1546d375992d00619d040d0ad67c2555a70aedb6e7c92a80a9  /tmp/limboai-gdextension.zip" | sha256sum --check
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+          archive = Path("/tmp/limboai-gdextension.zip")
+          extracted = Path("/tmp/limboai-release")
+          with ZipFile(archive) as package:
+              package.extractall(extracted)
+          manifests = list(extracted.rglob("limboai.gdextension"))
+          addon_roots = [p.parent.parent for p in manifests if p.parent.name == "bin" and p.parent.parent.name == "limboai"]
+          if len(addon_roots) != 1:
+              raise SystemExit(f"Expected one LimboAI addon root, found {len(addon_roots)}")
+          addon = addon_roots[0]
+          manifest = manifests[0].read_text()
+          for key in ("android.debug.arm64", "android.release.arm64"):
+              if key not in manifest:
+                  raise SystemExit(f"LimboAI package missing Android ARM64 entry: {key}")
+          target = Path("neon-coast/addons/limboai")
+          shutil.copytree(addon, target)
+          for required in ("bin/limboai.gdextension", "bin/liblimboai.linux.editor.x86_64.so"):
+              if not (target / required).is_file():
+                  raise SystemExit(f"LimboAI package missing required file: {required}")
+          PY
           python - <<'PY'
           from pathlib import Path
           files = {
@@ -95,6 +122,9 @@ jobs:
           test -f neon-coast/addons/phantom_camera/plugin.cfg
           test -f neon-coast/addons/phantom_camera/scripts/phantom_camera/phantom_camera_constants.gd
           test -f neon-coast/addons/gut/plugin.cfg
+          test -f neon-coast/addons/proton_scatter/plugin.cfg
+          test -f neon-coast/addons/proton_scatter/plugin.gd
+          test -f neon-coast/addons/limboai/bin/limboai.gdextension
       - name: Import project and check script errors
         run: python neon-coast/tools/verify.py
       - name: Configure Android SDK and sideload signing
