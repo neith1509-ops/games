@@ -299,12 +299,17 @@ ankle_y = J("foot_l")[1]
 neck_y = J("neck_01")[1]
 collar = apex[1] + 0.105 - 0.022 * np.exp(-(x / 0.06) ** 2) * (z > 0)
 
+upper_arm_w = wsum(A, [b for b in bones if b.startswith(("upperarm", "lowerarm"))])
+torso_w = wsum(A, ["spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"])
 fields = {
-    # cropped tank top
-    "top": np.minimum.reduce([y - (apex[1] - 0.10), collar - y, 0.150 - np.abs(x)]),
-    # high-waisted fitted cargo shorts
-    "shorts": np.minimum.reduce([waist_y - y, y - (crotch_y - 0.07), (leg_w + wsum(A, ["spine_01"]) - 0.45) * 0.2, (0.3 - arm_w - hand_w) * 0.2]),
-    "boots": np.minimum(ankle_y + 0.17 - y, leg_w - 0.5),
+    # blue hoodie: full torso and long sleeves, with a modest neck opening
+    "hoodie": np.maximum(
+        np.minimum.reduce([y - (apex[1] - 0.145), (neck_y - 0.018) - y, 0.205 - np.abs(x), torso_w - 0.42]),
+        np.minimum(upper_arm_w - 0.42, (hand_w * -1.0) + 0.55),
+    ),
+    # straight dark-blue jeans from waist to just above the sneakers
+    "jeans": np.minimum.reduce([waist_y + 0.015 - y, y - (ankle_y + 0.035), leg_w - 0.48]),
+    "sneaker": np.minimum(ankle_y + 0.065 - y, leg_w - 0.5),
     "gloves": np.minimum(J("hand_l")[1] + 0.035 - y, np.minimum(hand_w - 0.5, (wsum(A, ["hand_l", "hand_r"]) - 0.35) * 0.1)),
 }
 
@@ -324,7 +329,7 @@ for ex, ey, ez in eye_c:
 col = mix(col, "b5485a", np.clip((A[:, -1] - 0.30) * 2.2, 0, 1))  # lips
 
 # skin well inside a garment is removed so it cannot poke through when animated
-hidden = np.maximum.reduce([np.minimum(y - (face_y + 0.09), wsum(A, ["head"]) - 0.9), fields["shorts"] - 0.012, fields["boots"] - 0.012, fields["top"] - 0.012])
+hidden = np.maximum.reduce([np.minimum(y - (face_y + 0.09), wsum(A, ["head"]) - 0.9), fields["jeans"] - 0.012, fields["sneaker"] - 0.012, fields["hoodie"] - 0.012])
 sa, st = clip(np.hstack([A, col]), T, -hidden)
 add("skin", "skin", sa[:, :-3], st, sa[:, -3:])
 
@@ -367,48 +372,26 @@ def garment(name, material, field, colour, offset, trim=None, trim_width=0.012, 
     return g, t
 
 
-def shorts_paint(g, c):
+def jeans_paint(g, c):
     gy, gx, gz = g[:, 1], g[:, 0], g[:, 2]
-    c = c * (1 + 0.07 * np.sin(gy * 260) * np.sin(gx * 210))[:, None]
-    c = mix(c, "1d2230", (np.abs(gx) < 0.004) & (gz > 0))  # front seam
-    c = mix(c, "333b52", (np.abs(np.abs(gx) - 0.14) < 0.035) & (np.abs(gy - crotch_y - 0.02) < 0.035))  # pockets
+    grain = 0.025 * np.sin(gy * 310 + gx * 17) * np.sin(gz * 95)
+    c = np.clip(c * (1.0 + grain[:, None]), 0, 1)
+    c = mix(c, "182b49", (np.abs(gx) < 0.004) & (gz > 0))
+    c = mix(c, "7890ad", (np.abs(np.abs(gx) - 0.095) < 0.003) & (gz > 0))
+    # subtle pocket and knee seam accents
+    c = mix(c, "7890ad", (np.abs(gy - (waist_y - 0.16)) < 0.002) & (np.abs(gx) > 0.055) & (np.abs(gx) < 0.12))
     return c
 
 
-garment("top", "fabric", fields["top"], "d92f6a", 0.008, trim="1b1a22", smooth_steps=4)
-garment("shorts", "fabric", fields["shorts"], "2b3248", 0.009, trim="1b1a22", smooth_steps=2, paint=shorts_paint)
+garment("jeans", "fabric", fields["jeans"], "304c73", 0.010, trim="182b49", trim_width=0.004, smooth_steps=2, paint=jeans_paint)
+garment("hoodie", "fabric", fields["hoodie"], "2474c8", 0.014, trim="164b86", trim_width=0.006, smooth_steps=3)
+# Hood seam and front pocket accents are painted into the hoodie surface.
+garment("gloves", "leather", fields["gloves"], "1b1a22", 0.004, trim="2474c8", trim_width=0.006)
+# Simple waistband seam, mostly hidden beneath the hoodie.
+garment("waistband", "fabric", np.minimum(fields["jeans"], y - (waist_y - 0.025)), "182b49", 0.012)
 
+# The hoodie is a single continuous garment over torso and arms; no cropped jacket layers.
 
-garment("gloves", "leather", fields["gloves"], "1b1a22", 0.004, trim="d92f6a", trim_width=0.006)
-# belt
-garment("belt", "leather", np.minimum(fields["shorts"], y - (waist_y - 0.042)), "17161c", 0.017)
-# thigh strap on her right leg
-garment("strap", "leather", np.minimum.reduce([0.020 - np.abs(y - (crotch_y - 0.115 - 0.15 * (x + 0.09))), -x, leg_w - 0.5]), "17161c", 0.006)
-
-# cropped open jacket, sleeves rolled above the elbow, sitting off the shoulders
-elbow = J("lowerarm_l")
-shoulder = J("upperarm_l")
-arm_dir = (elbow - shoulder) / np.linalg.norm(elbow - shoulder)
-along = (np.abs(x) - shoulder[0]) * arm_dir[0] + (y - shoulder[1]) * arm_dir[1] + (z - shoulder[2]) * arm_dir[2]
-sleeve = np.minimum((np.abs(x) - shoulder[0] + 0.03), 0.17 - along)
-opening = 0.078 + 0.25 * np.clip(apex[1] - y, 0, 1)
-torso_j = np.minimum.reduce([y - (apex[1] - 0.075), (neck_y - 0.01) - y, np.where(z > -0.01, np.abs(x) - opening, 1.0), shoulder[0] + 0.03 - np.abs(x)])
-jacket = np.maximum(np.minimum(sleeve, (arm_w + wsum(A, ["clavicle_l", "clavicle_r"]) - 0.3) * 0.1), torso_j)
-garment("jacket", "leather", jacket, "1e8f8a", 0.020, trim="f2b23a", trim_width=0.009, smooth_steps=2)
-
-
-# drop skin that sits under the jacket
-ja = meshes[-1][2]
-ji = [m[0] for m in meshes].index("skin")
-_, material, sk_a, sk_t, sk_c = meshes[ji]
-q = sk_a[:, :3]
-s_along = (np.abs(q[:, 0]) - shoulder[0]) * arm_dir[0] + (q[:, 1] - shoulder[1]) * arm_dir[1] + (q[:, 2] - shoulder[2]) * arm_dir[2]
-s_arm = wsum(sk_a, [b for b in bones if b.startswith(("upperarm", "lowerarm", "clavicle"))])
-s_open = 0.078 + 0.25 * np.clip(apex[1] - q[:, 1], 0, 1)
-s_torso = np.minimum.reduce([q[:, 1] - (apex[1] - 0.06), (neck_y - 0.035) - q[:, 1], np.where(q[:, 2] > -0.01, np.abs(q[:, 0]) - s_open - 0.015, 1.0), shoulder[0] + 0.05 - np.abs(q[:, 0])])
-under = np.maximum(np.minimum.reduce([np.abs(q[:, 0]) - shoulder[0] + 0.02, 0.15 - s_along, (s_arm - 0.45) * 0.1]), s_torso)
-sk = clip(np.hstack([sk_a, sk_c]), sk_t, -under)
-meshes[ji] = ("skin", "skin", sk[0][:, :-3], sk[1], sk[0][:, -3:])
 
 # ---------------------------------------------------------------- rigid / procedural parts
 def part(name, material, P_, T_, colour, bone, col=None):
@@ -507,42 +490,40 @@ def loft(name, material, rings, colours, donors):
     add(name, material, a, np.array(T_), np.vstack([np.tile(rgb(c), (n, 1)) for c in colours]))
 
 
+# Low-top white and light-grey sneakers, with a clean sole and visible laces.
 ground_y = 0.0
 for sx in (-1, 1):
-    leg = np.where((x * sx > 0) & (y < ankle_y + 0.24) & (leg_w > 0.5))[0]
+    leg = np.where((x * sx > 0) & (y < ankle_y + 0.12) & (leg_w > 0.5))[0]
     q = xyz(A)[leg]
-    # shaft: horizontal slices
-    rings, cols = [], []
-    for h, grow, c in [(0.055, 0.009, "6b4330"), (ankle_y + 0.03, 0.008, "6b4330"), (ankle_y + 0.09, 0.008, "6b4330"), (ankle_y + 0.135, 0.010, "6b4330"), (ankle_y + 0.14, 0.010, "2c1c16"), (ankle_y + 0.175, 0.008, "2c1c16")]:
-        band = q[np.abs(q[:, 1] - max(h, ankle_y + 0.01)) < 0.018]
-        band = band[band[:, 2] < J("foot_l")[2] + 0.055]
-        r2 = ring(band[:, [0, 2]], 24, grow)
-        rings.append(np.column_stack([r2[:, 0], np.full(24, h), r2[:, 1]]))
-        cols.append(c)
-    loft("boot", "leather", rings, cols, leg)
-    # foot: vertical slices from heel to toe
     foot = q[q[:, 1] < ankle_y + 0.015]
     z0, z1 = foot[:, 2].min(), foot[:, 2].max()
-    for name, lo, hi, c, grow in [("boot", 0.028, None, "6b4330", 0.004), ("sole", 0.0, 0.030, "e8e2d6", 0.010), ("stripe", 0.028, 0.038, "d92f6a", 0.008)]:
+    for name, lo, hi, colour, grow in [
+        ("sneaker_upper", 0.030, None, "e9edf2", 0.006),
+        ("sneaker_sole", 0.0, 0.032, "f7f8fa", 0.012),
+        ("sneaker_trim", 0.028, 0.040, "9eafc2", 0.008),
+    ]:
         rings = []
-        for t, shrink in [(0.0, 0.6), (0.06, 0.92), (0.25, 1.0), (0.45, 1.0), (0.65, 1.0), (0.82, 1.0), (0.95, 0.85), (1.0, 0.5)]:
+        for t, shrink in [(0.0, 0.62), (0.06, 0.92), (0.25, 1.0), (0.45, 1.0), (0.65, 1.0), (0.82, 1.0), (0.95, 0.85), (1.0, 0.5)]:
             zc = z0 + (z1 - z0) * t
             band = foot[np.abs(foot[:, 2] - np.clip(zc, z0 + 0.02, z1 - 0.025)) < 0.022]
-            mid, half_w = (band[:, 0].max() + band[:, 0].min()) / 2, np.ptp(band[:, 0]) * 0.46
-            lft, rgt = mid - half_w - grow, mid + half_w + grow
-            cx, wx = (lft + rgt) / 2, (rgt - lft) / 2 * shrink
+            mid = (band[:, 0].max() + band[:, 0].min()) / 2
+            half_w = np.ptp(band[:, 0]) * 0.46
+            cx, wx = mid, half_w + grow
             top_h = hi if hi is not None else lo + (max(band[:, 1].max(), 0.075) + grow - lo) * (0.5 + 0.5 * shrink)
             zz = zc + (t - 0.5) * 2 * grow
             r2 = np.array([[np.sign(np.cos(u)) * abs(np.cos(u)) ** 0.6, np.sign(np.sin(u)) * abs(np.sin(u)) ** 0.6] for u in np.linspace(0, 2 * np.pi, 24, endpoint=False)])
-            rings.append(np.column_stack([cx + r2[:, 0] * wx, (lo + top_h) / 2 + r2[:, 1] * (top_h - lo) / 2, np.full(24, zz)]))
-        loft(name, "leather", rings, [c] * len(rings), leg)
-    for k in range(4):
-        h = 0.105 + 0.027 * k
-        band = q[np.abs(q[:, 1] - max(h, ankle_y)) < 0.022]
-        zf = band[band[:, 2] < J("foot_l")[2] + 0.075][:, 2].max() + 0.010
+            rings.append(np.column_stack([cx + r2[:, 0] * wx * shrink, (lo + top_h) / 2 + r2[:, 1] * (top_h - lo) / 2, np.full(24, zz)]))
+        loft(name, "leather", rings, [colour] * len(rings), leg)
+    # Crossed laces on the top of each sneaker.
+    band = foot[np.abs(foot[:, 2] - (z0 + 0.57 * (z1 - z0))) < 0.035]
+    if len(band):
         cx = (band[:, 0].max() + band[:, 0].min()) / 2
-        P_, T_ = tube([[cx - 0.022, h, zf - 0.004], [cx, h + 0.004, zf + 0.002], [cx + 0.022, h, zf - 0.004]], [0.004] * 3, 6)
-        part("lace", "leather", P_, T_, "f2b23a", "calf_l" if sx > 0 else "calf_r")
+        top_y = band[:, 1].max() + 0.012
+        front_z = band[:, 2].mean()
+        for k in range(3):
+            yy = top_y - 0.010 * k
+            P_, T_ = tube([[cx - 0.025, yy, front_z - 0.018], [cx + 0.025, yy + 0.003, front_z + 0.018]], [0.0025, 0.0025], 6)
+            part("sneaker_lace", "fabric", P_, T_, "ffffff", "foot_l" if sx > 0 else "foot_r")
 
 
 # eyes: sphere with painted iris
