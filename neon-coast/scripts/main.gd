@@ -542,7 +542,7 @@ func interact_world() -> void:
         var entrance: Vector3 = room.get_meta("entrance_position")
         if on_foot.global_position.distance_to(entrance) <= 5.0:
             if bool(room.get_meta("locked", false)):
-                hud.hint.text = "HOME LOCKED  /  THIS RESIDENT IS NOT RECEIVING VISITORS"
+                hud.hint.text = "BUILDING LOCKED  /  ACCESS NOT AVAILABLE"
                 return
             outside_position = entrance + Vector3(0,0,2.0)
             door_transitioning = true
