@@ -75,9 +75,9 @@ func _ready() -> void:
     touch=Touch.new(); root.add_child(touch); touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); touch.action_tapped.connect(func(action: String): action_requested.emit(action,-1))
     touch.punch_thrown.connect(func(direction: Vector2): punch_thrown.emit(direction))
     overlay=Control.new(); root.add_child(overlay); overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    var shade := ColorRect.new(); overlay.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); shade.color=Color(0.015,0.035,0.055,0.84)
-    var panel := PanelContainer.new(); overlay.add_child(panel); panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER); panel.offset_left=-450; panel.offset_top=-310; panel.offset_right=450; panel.offset_bottom=310
-    var backdrop := StyleBoxFlat.new(); backdrop.bg_color=Color(0.035,0.08,0.12,0.96); backdrop.set_corner_radius_all(20); backdrop.set_border_width_all(1); backdrop.border_color=Color("34555e"); backdrop.content_margin_left=30; backdrop.content_margin_right=30; backdrop.content_margin_top=24; backdrop.content_margin_bottom=24
+    var shade := ColorRect.new(); overlay.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); shade.color=Color(0.02,0.02,0.03,0.45)
+    var panel := PanelContainer.new(); overlay.add_child(panel); panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); panel.offset_right=620
+    var backdrop := StyleBoxFlat.new(); backdrop.bg_color=Color(0.04,0.045,0.06,0.94); backdrop.border_width_right=4; backdrop.border_color=Color("ffb347"); backdrop.content_margin_left=56; backdrop.content_margin_right=40; backdrop.content_margin_top=36; backdrop.content_margin_bottom=36
     panel.add_theme_stylebox_override("panel",backdrop)
     var scroll := ScrollContainer.new(); panel.add_child(scroll); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
     menu_box=VBoxContainer.new(); scroll.add_child(menu_box); menu_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; menu_box.add_theme_constant_override("separation",12)
@@ -209,24 +209,33 @@ func begin_menu(title: String, subtitle: String) -> void:
     menu_visibility_changed.emit(true)
     if is_instance_valid(version_label): version_label.hide()
     for child in menu_box.get_children(): menu_box.remove_child(child); child.queue_free()
-    label(menu_box,"L E R O Y",15).modulate=Color("60dac5")
-    label(menu_box,title,36)
-    label(menu_box,subtitle,17).modulate=Color("99b4bd")
-    menu_box.add_child(HSeparator.new())
+    label(menu_box,title,56 if menu_page=="home" else 32)
+    var sub := label(menu_box,subtitle,15)
+    sub.modulate=Color("ffb347"); sub.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    var gap := Control.new(); gap.custom_minimum_size.y=18; menu_box.add_child(gap)
 
-func show_home(career, in_race: bool = false) -> void:
+func menu_item(text: String, action: String) -> Button:
+    var node := button(menu_box,text,action)
+    node.alignment=HORIZONTAL_ALIGNMENT_LEFT
+    node.custom_minimum_size.y=58
+    node.add_theme_font_size_override("font_size",26)
+    var idle := StyleBoxEmpty.new(); idle.content_margin_left=16
+    var active := StyleBoxFlat.new(); active.bg_color=Color("ffb347"); active.content_margin_left=28
+    node.add_theme_stylebox_override("normal",idle)
+    for state in ["hover","pressed","focus"]:
+        node.add_theme_stylebox_override(state,active)
+    for state in ["font_hover_color","font_pressed_color","font_focus_color","font_hover_pressed_color"]:
+        node.add_theme_color_override(state,Color("14161c"))
+    return node
+
+func show_home(_career, in_race: bool = false) -> void:
     menu_page="home"
-    begin_menu("LEROY","MERIDIAN  /  OPEN CITY")
-    label(menu_box,"YOUR CITY. YOUR ROUTE.",15).modulate=Color("9fb8c1")
-    var modes := VBoxContainer.new(); menu_box.add_child(modes)
-    modes.add_theme_constant_override("separation",16)
-    var single := button(modes,"SINGLEPLAYER","free")
-    single.custom_minimum_size=Vector2(0,62)
-    single.add_theme_font_size_override("font_size",22)
-    button(modes,"CAREER / RACES","career")
-    button(modes,"GARAGE","garage")
-    label(menu_box,"EXPLORE MERIDIAN",13).modulate=Color("d4b98d")
-    button(menu_box,"SETTINGS","settings")
+    begin_menu("LEROY","MERIDIAN")
+    menu_item("RESUME RACE" if in_race else "PLAY","resume" if in_race else "free")
+    menu_item("MULTIPLAYER","multiplayer")
+    menu_item("CAREER","career")
+    menu_item("GARAGE","garage")
+    menu_item("SETTINGS","settings")
     if is_instance_valid(version_label): version_label.show()
     focus_first()
 
@@ -334,6 +343,7 @@ func show_lan_menu() -> void:
     lan_address = LineEdit.new(); menu_box.add_child(lan_address); lan_address.placeholder_text="Example: 192.168.1.10"; lan_address.custom_minimum_size.y=46
     button(menu_box,"JOIN WI-FI ROOM","join_lan")
     lan_status = label(menu_box,"LAN STATUS: NOT CONNECTED",15)
+    button(menu_box,"ENTER CITY","resume")
     button(menu_box,"BACK","home")
     focus_first()
 

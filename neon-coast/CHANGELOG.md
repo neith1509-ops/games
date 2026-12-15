@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Removed NEITH and MIA, the previous car models and the previous main menu.
+- Added provisional player and vehicle placeholders and a new left-column menu shell.
+- GUT submodule now points to our fork.
+
 ## 1.2.0 development build
 
 - Locked on-foot facing to the camera heading, added mobile auto-run without stick input, preserved crouched locomotion, restored the standing capsule before jumping, and redirected airborne movement from punch aiming.
