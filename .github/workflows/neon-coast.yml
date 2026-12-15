@@ -54,6 +54,20 @@ jobs:
           mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
           cp /tmp/export-templates/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
           godot --version
+      - name: Stage editor addons at their required Godot paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p neon-coast/vendor neon-coast/addons
+          mv neon-coast/addons/phantom-camera neon-coast/vendor/phantom-camera
+          mv neon-coast/addons/gut neon-coast/vendor/gut
+          git -C neon-coast/vendor/gut checkout --detach v9.4.0
+          mkdir -p neon-coast/addons/phantom_camera neon-coast/addons/gut
+          cp -a neon-coast/vendor/phantom-camera/addons/phantom_camera/. neon-coast/addons/phantom_camera/
+          cp -a neon-coast/vendor/gut/addons/gut/. neon-coast/addons/gut/
+          test -f neon-coast/addons/phantom_camera/plugin.cfg
+          test -f neon-coast/addons/phantom_camera/scripts/phantom_camera/phantom_camera_constants.gd
+          test -f neon-coast/addons/gut/plugin.cfg
       - name: Import project and check script errors
         run: python neon-coast/tools/verify.py
       - name: Configure Android SDK and sideload signing

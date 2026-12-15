@@ -43,4 +43,4 @@ driver/enable_input=false
 pointing/emulate_mouse_from_touch=true
 
 [editor_plugins]
-enabled=PackedStringArray("res://addons/phantom-camera/addons/phantom_camera/plugin.cfg", "res://addons/gut/addons/gut/plugin.cfg")
+enabled=PackedStringArray("res://addons/phantom_camera/plugin.cfg", "res://addons/gut/plugin.cfg")
