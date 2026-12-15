@@ -178,7 +178,7 @@ func register_business_interior(block: Node3D, title: String, style: String, wid
     room.visible = false
     room.set_meta("interior_room", true)
     room.set_meta("entrance_position", entrance)
-    room.set_meta("district_name", City.district(entrance) if false else district(entrance))
+    room.set_meta("district_name", district(entrance))
     room.set_meta("business_name", title)
     room.set_meta("room_type", style)
     room.set_meta("locked", false)
