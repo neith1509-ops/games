@@ -1,6 +1,6 @@
 [submodule "neon-coast/addons/phantom-camera"]
 	path = neon-coast/addons/phantom-camera
 	url = https://github.com/neith1509-ops/phantom-camera.git
-[submodule "neon-coast/addons/gut"]
-	path = neon-coast/addons/gut
+[submodule "neon-coast/vendor/gut"]
+	path = neon-coast/vendor/gut
 	url = https://github.com/bitwes/Gut.git
