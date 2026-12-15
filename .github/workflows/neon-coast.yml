@@ -127,6 +127,13 @@ jobs:
           test -f neon-coast/addons/proton_scatter/plugin.cfg
           test -f neon-coast/addons/proton_scatter/plugin.gd
           test -f neon-coast/addons/limboai/bin/limboai.gdextension
+      - name: Generate the updated female protagonist model
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check numpy pillow
+          python neon-coast/tools/characters/build.py
+          test -s neon-coast/assets/protagonists/female.glb
       - name: Import project and check script errors
         run: python neon-coast/tools/verify.py
       - name: Gameplay regression (report only)
