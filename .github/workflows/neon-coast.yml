@@ -6,12 +6,16 @@ on:
       - '**'
     paths:
       - 'neon-coast/**'
+      - 'vendor/**'
+      - '.gitmodules'
       - '.github/workflows/neon-coast.yml'
     tags:
       - 'coast-v*'
   pull_request:
     paths:
       - 'neon-coast/**'
+      - 'vendor/**'
+      - '.gitmodules'
       - '.github/workflows/neon-coast.yml'
   workflow_dispatch:
 
@@ -58,9 +62,36 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          rm -rf neon-coast/addons/phantom_camera neon-coast/addons/gut
           mkdir -p neon-coast/addons/phantom_camera neon-coast/addons/gut
-          cp -a neon-coast/vendor/phantom-camera/addons/phantom_camera/. neon-coast/addons/phantom_camera/
-          cp -a neon-coast/vendor/gut/addons/gut/. neon-coast/addons/gut/
+          cp -a vendor/phantom-camera/addons/phantom_camera/. neon-coast/addons/phantom_camera/
+          cp -a vendor/gut/addons/gut/. neon-coast/addons/gut/
+          python - <<'PY'
+          from pathlib import Path
+          files = {
+              'neon-coast/addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd': {
+                  'var show_jitter_tips := ProjectSettings.get_setting(_constants.SETTING_JITTER_TIPS)': 'var show_jitter_tips: bool = ProjectSettings.get_setting(_constants.SETTING_JITTER_TIPS)',
+                  'var physics_interpolation_enabled := ProjectSettings.get_setting("physics/common/physics_interpolation")': 'var physics_interpolation_enabled: bool = ProjectSettings.get_setting("physics/common/physics_interpolation")',
+                  'func get_class() -> String:': 'func get_phantom_camera_class_name() -> String:',
+                  'func is_class(value) -> bool:': 'func is_phantom_camera_class(value: String) -> bool:',
+              },
+              'neon-coast/addons/phantom_camera/scripts/phantom_camera/phantom_camera_3d.gd': {
+                  'var show_mixed_mode_tips := ProjectSettings.get_setting(_constants.SETTING_MIXED_MODE_TIPS)': 'var show_mixed_mode_tips: bool = ProjectSettings.get_setting(_constants.SETTING_MIXED_MODE_TIPS)',
+                  'var show_jitter_tips := ProjectSettings.get_setting("phantom_camera/tips/show_jitter_tips")': 'var show_jitter_tips: bool = ProjectSettings.get_setting("phantom_camera/tips/show_jitter_tips")',
+                  'var physics_interpolation_enabled := ProjectSettings.get_setting("physics/common/physics_interpolation")': 'var physics_interpolation_enabled: bool = ProjectSettings.get_setting("physics/common/physics_interpolation")',
+                  'func get_class() -> String:': 'func get_phantom_camera_class_name() -> String:',
+                  'func is_class(value) -> bool:': 'func is_phantom_camera_class(value: String) -> bool:',
+              },
+          }
+          for filename, replacements in files.items():
+              path = Path(filename)
+              source = path.read_text()
+              for old, new in replacements.items():
+                  if old not in source:
+                      raise SystemExit(f'Expected source pattern missing: {filename}: {old}')
+                  source = source.replace(old, new)
+              path.write_text(source)
+          PY
           test -f neon-coast/addons/phantom_camera/plugin.cfg
           test -f neon-coast/addons/phantom_camera/scripts/phantom_camera/phantom_camera_constants.gd
           test -f neon-coast/addons/gut/plugin.cfg
