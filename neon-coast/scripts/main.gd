@@ -775,7 +775,7 @@ $%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars(
             if near_door and locked_door:
                 hud.hint.text = "HOME LOCKED  /  FIND AN OPEN RESIDENCE"
             else:
-                hud.hint.text = "TAP USE TO ENTER HOME" if near_door else "EXPLORE THE CITY  /  TAP USE AT HOME OR CAR"
+                hud.hint.text = "TAP USE TO ENTER BUILDING" if near_door else "EXPLORE THE CITY  /  TAP USE AT HOME OR CAR"
     hud.map.queue_redraw()
 
 func _process(delta: float) -> void:
