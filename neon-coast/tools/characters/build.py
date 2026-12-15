@@ -124,14 +124,14 @@ for side in ("helper-l-eye", "helper-r-eye"):
     eye_c.append(V[ids].mean(0))
     d = np.linalg.norm(V - eye_c[-1], axis=1)
     w = np.clip(1 - (d - 0.16) / 0.28, 0, 1) * W[:, bi("head")]
-    V = scale_about(V, w, eye_c[-1], [1.13, 1.17, 1.0])
+    V = scale_about(V, w, eye_c[-1], [1.16, 1.19, 1.0])
 # smaller nose, sharper jaw
 head_ids = np.where(W[:, bi("head")] > 0.9)[0]
 nose = V[head_ids[np.argmax(V[head_ids, 2])]]
 V = scale_about(V, np.clip(1 - np.linalg.norm(V - nose, axis=1) / 0.42, 0, 1), nose - [0, 0, 0.12], 0.90)
 chin_y = heads[bi("head"), 1]
 jaw = np.exp(-((V[:, 1] - chin_y) / 0.35) ** 2) * W[:, bi("head")]
-V[:, 0] *= 1 - 0.13 * jaw
+V[:, 0] *= 1 - 0.16 * jaw
 chin = head_ids[(np.abs(V[head_ids, 0]) < 0.05) & (V[head_ids, 2] > nose[2] - 0.45)]
 chin = V[chin[np.argmin(V[chin, 1])]].copy()
 near_chin = np.clip(1 - np.linalg.norm(V - chin, axis=1) / 0.45, 0, 1) * W[:, bi("head")]
