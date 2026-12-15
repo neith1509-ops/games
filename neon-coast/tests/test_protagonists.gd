@@ -39,6 +39,9 @@ func run() -> void:
         var trunk_shape := tree_collider.get_child(0) as CollisionShape3D
         check(trunk_shape != null and trunk_shape.shape is CylinderShape3D, "tree trunk collider uses a cylinder")
 
+    var visual: Dictionary = Models.car(test_world, Color.RED, 0)
+    check(visual.wheels.size() == 4, "placeholder vehicle has four animated wheels")
+
     test_world.queue_free()
     await process_frame
 

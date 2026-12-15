@@ -2,9 +2,9 @@ extends RefCounted
 ## Data-only game catalog; positions describe road centerlines in world meters.
 
 const VEHICLES = [
-    {"id": "comet", "name": "COMET / Street coupe", "price": 0, "stars": 0, "speed": 46.0, "accel": 17.0, "grip": 7.5, "color": Color("27cbbd")},
-    {"id": "vandal", "name": "VANDAL / Muscle", "price": 2200, "stars": 3, "speed": 55.0, "accel": 20.0, "grip": 5.8, "color": Color("e9a04c")},
-    {"id": "spectre", "name": "SPECTRE / GT", "price": 4800, "stars": 7, "speed": 64.0, "accel": 24.0, "grip": 8.6, "color": Color("c65583")}
+    {"id": "proto_1", "name": "PROTOTYPE 1", "price": 0, "stars": 0, "speed": 46.0, "accel": 17.0, "grip": 7.5, "color": Color("27cbbd")},
+    {"id": "proto_2", "name": "PROTOTYPE 2", "price": 2200, "stars": 3, "speed": 55.0, "accel": 20.0, "grip": 5.8, "color": Color("e9a04c")},
+    {"id": "proto_3", "name": "PROTOTYPE 3", "price": 4800, "stars": 7, "speed": 64.0, "accel": 24.0, "grip": 8.6, "color": Color("c65583")}
 ]
 const EVENTS = [
     {"name": "01 / BLOCK PARTY", "district": "Old Quarter", "stars": 0, "reward": 950, "laps": 1, "pace": 17.0, "route": [Vector3(-160,0,0),Vector3(-160,0,-160),Vector3(0,0,-160),Vector3(0,0,0)]},

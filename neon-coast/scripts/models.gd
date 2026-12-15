@@ -1,6 +1,5 @@
 extends RefCounted
 ## Modular geometry with PBR materials; vehicle model: assets/vehicle (see THIRD_PARTY_NOTICES).
-const CAR_SCENE = preload("res://assets/vehicle/car_concept.glb")
 static var materials: Dictionary = {}
 
 static func material(color: Color, metallic: float = 0.0) -> StandardMaterial3D:
@@ -65,113 +64,26 @@ static func cylinder(parent: Node3D, pos: Vector3, radius: float, height: float,
     parent.add_child(node); node.position = pos
     return node
 
+## Provisional block vehicle until the new fleet is modelled. Returns the same
+## {"root", "wheels"} contract vehicle.gd animates; the nose points to -Z.
 static func car(parent: Node3D, color: Color, variant: int = 0) -> Dictionary:
     var root := Node3D.new(); parent.add_child(root)
-    var holder := Node3D.new(); root.add_child(holder)
-    var body: Node3D = CAR_SCENE.instantiate(); holder.add_child(body)
-    # Model nose points +Z once imported; the game drives toward -Z.
-    holder.rotation.y = PI
-    var proportions: Vector3 = [Vector3(0.93, 0.95, 0.93), Vector3(0.95, 0.95, 0.99), Vector3(0.95, 0.89, 0.95)][variant]
-    holder.scale = proportions
-    for mesh in body.find_children("*", "MeshInstance3D", true, false):
-        for i in mesh.mesh.get_surface_count():
-            var source: Material = mesh.get_active_material(i)
-            if source != null:
-                mesh.set_surface_override_material(i, car_material(source, color))
-        if String(mesh.name).contains("Emblem"):
-            mesh.visible = false
-    # Centre the body on the physics box and put the tyres on the ground.
-    var found: Array = []
-    var wheel_bounds := AABB()
-    var has_wheel_bounds := false
-    for wheel_name in ["WheelFrontL", "WheelFrontR", "WheelRearL", "WheelRearR"]:
-        var wheel: Node3D = body.find_child(wheel_name, true, false)
-        found.append(wheel)
-        if wheel == null:
-            continue
-        for part in wheel.find_children("*", "MeshInstance3D", true, false):
-            if part.mesh == null:
-                continue
-            var part_transform: Transform3D = relative_transform(root, part)
-            var bounds: AABB = part.get_aabb()
-            for corner_index in 8:
-                var corner := bounds.position
-                corner.x += bounds.size.x if (corner_index & 1) != 0 else 0.0
-                corner.y += bounds.size.y if (corner_index & 2) != 0 else 0.0
-                corner.z += bounds.size.z if (corner_index & 4) != 0 else 0.0
-                var point: Vector3 = part_transform * corner
-                if not has_wheel_bounds:
-                    wheel_bounds = AABB(point, Vector3.ZERO)
-                    has_wheel_bounds = true
-                else:
-                    wheel_bounds = wheel_bounds.expand(point)
-    # Align the lowest tyre point with the chassis origin instead of using a guessed offset.
-    if has_wheel_bounds:
-        var wheel_centre: Vector3 = wheel_bounds.get_center()
-        holder.position = Vector3(-wheel_centre.x, -wheel_bounds.position.y + 0.015, -wheel_centre.z)
+    var length: float = [3.9, 4.1, 4.0][variant]
+    box(root, Vector3(0, 0.68, 0), Vector3(1.84, 0.56, length), color, false, 0.55)
+    box(root, Vector3(0, 1.17, 0.25), Vector3(1.6, 0.44, length * 0.46), Color("1b2a33"), false, 0.6)
+    var tyre := CylinderMesh.new()
+    tyre.top_radius = 0.36; tyre.bottom_radius = 0.36; tyre.height = 0.26
+    var rubber := material(Color("17191b"))
     var wheels: Array = []
-    for wheel in found:
-        if wheel == null:
-            continue
-        var placed: Transform3D = relative_transform(root, wheel)
-        # Imported wheel pivots are not guaranteed to sit at tyre centre.
-        # Calculate the combined mesh bounds so the pivot spins around the tyre itself.
-        var wheel_local_bounds := AABB()
-        var has_bounds := false
-        for part in wheel.find_children("*", "MeshInstance3D", true, false):
-            if part.mesh == null: continue
-            var part_transform: Transform3D = relative_transform(wheel, part)
-            var bounds: AABB = part.get_aabb()
-            for corner_index in 8:
-                var corner := bounds.position
-                corner.x += bounds.size.x if (corner_index & 1) != 0 else 0.0
-                corner.y += bounds.size.y if (corner_index & 2) != 0 else 0.0
-                corner.z += bounds.size.z if (corner_index & 4) != 0 else 0.0
-                var point: Vector3 = part_transform * corner
-                if not has_bounds:
-                    wheel_local_bounds = AABB(point, Vector3.ZERO)
-                    has_bounds = true
-                else:
-                    wheel_local_bounds = wheel_local_bounds.expand(point)
-        var local_center: Vector3 = wheel_local_bounds.get_center() if has_bounds else Vector3.ZERO
-        var pivot := Node3D.new(); root.add_child(pivot); pivot.position = placed * local_center
-        var spin := Node3D.new(); pivot.add_child(spin)
-        wheel.get_parent().remove_child(wheel); wheel.owner = null; spin.add_child(wheel)
-        wheel.transform = Transform3D(placed.basis, -local_center)
-        for pad in wheel.find_children("*BrakePad", "MeshInstance3D", true, false):
-            var fixed: Transform3D = wheel.transform * pad.transform
-            pad.get_parent().remove_child(pad); pad.owner = null; pivot.add_child(pad)
-            pad.transform = fixed; pad.set_meta("fixed", true)
-        wheels.append(pivot)
+    for z in [-1.0, 1.0]:
+        for x in [-1.0, 1.0]:
+            var pivot := Node3D.new(); root.add_child(pivot)
+            pivot.position = Vector3(x * 0.9, 0.36, z * length * 0.32)
+            var spin := Node3D.new(); pivot.add_child(spin)
+            var mesh := place(spin, tyre, Vector3.ZERO, rubber)
+            mesh.rotation.z = PI / 2.0
+            wheels.append(pivot)
     return {"root":root,"wheels":wheels}
-
-static func relative_transform(ancestor: Node3D, node: Node3D) -> Transform3D:
-    var result: Transform3D = node.transform
-    var current: Node = node.get_parent()
-    while current != ancestor:
-        result = current.transform * result
-        current = current.get_parent()
-    return result
-
-static func car_material(source: Material, color: Color) -> Material:
-    var label: String = source.resource_name
-    var paint: bool = label.begins_with("Paint")
-    var key: String = "car:%s:%s" % [source.get_instance_id(), color.to_html() if paint else ""]
-    if materials.has(key):
-        return materials[key]
-    var mat := source.duplicate() as StandardMaterial3D
-    if paint:
-        mat.albedo_color = color if label.begins_with("Paint 1") else color.darkened(0.75)
-        mat.metallic = 0.65; mat.roughness = 0.28
-        mat.clearcoat_enabled = true; mat.clearcoat = 1.0; mat.clearcoat_roughness = 0.04
-    elif label == "Glass":
-        mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-        mat.albedo_color = Color(0.08, 0.12, 0.14, 0.38)
-        mat.metallic = 0.4; mat.roughness = 0.02
-    elif label == "License":
-        mat.albedo_texture = null; mat.albedo_color = Color("d9d6cc")
-    materials[key] = mat
-    return mat
 
 static func leaf_mesh(sections: Array) -> ArrayMesh:
     # sections: [left, right, v] rows forming a textured, curved ribbon.
