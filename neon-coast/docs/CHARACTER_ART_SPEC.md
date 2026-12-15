@@ -6,9 +6,10 @@
 - Os provisórios cinzas não são resultado final.
 
 ## Visual
-- Proporções heroicas e estilizadas: mãos e botas um pouco maiores, silhueta legível à distância.
-- Rosto com formas limpas, olhos expressivos, pele com gradientes suaves e poucos poros.
+- Proporções heroicas e estilizadas, silhueta legível à distância e calçados esportivos proporcionais.
+- Rosto feminino estilizado com mandíbula mais suave, olhos expressivos e cílios discretos; pele com gradientes suaves e poucos poros.
 - Cabelo em blocos esculpidos, com poucas placas transparentes.
+- Protagonista feminina: moletom azul de mangas compridas, jeans azul e tênis branco/cinza, com costuras e detalhes de tecido. Sem botas, shorts ou jaqueta turquesa.
 - Roupas em camadas, com costuras, zíperes e dobras grandes; materiais distintos (tecido, couro, metal).
 - Dois protagonistas adultos (homem e mulher), com silhuetas e animações próprias.
 
