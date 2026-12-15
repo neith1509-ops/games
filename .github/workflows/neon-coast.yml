@@ -67,6 +67,8 @@ jobs:
           cp -a vendor/phantom-camera/addons/phantom_camera/. neon-coast/addons/phantom_camera/
           cp -a vendor/gut/addons/gut/. neon-coast/addons/gut/
           cp -a vendor/proton_scatter/addons/proton_scatter/. neon-coast/addons/proton_scatter/
+          # Demo assets are not part of the runtime addon; source.blend requires Blender and stalls headless CI import.
+          rm -rf neon-coast/addons/proton_scatter/demos
           LIMBOAI_URL="https://github.com/limbonaut/limboai/releases/download/v1.5.0/limboai%2Bv1.5.0.gdextension-4.4.zip"
           curl --fail --location --retry 3 "$LIMBOAI_URL" -o /tmp/limboai-gdextension.zip
           echo "52634c8521e7ad1546d375992d00619d040d0ad67c2555a70aedb6e7c92a80a9  /tmp/limboai-gdextension.zip" | sha256sum --check
