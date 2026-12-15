@@ -3,7 +3,7 @@
 	url = https://github.com/neith1509-ops/phantom-camera.git
 [submodule "vendor/gut"]
 	path = vendor/gut
-	url = https://github.com/bitwes/Gut.git
+	url = https://github.com/neith1509-ops/Gut.git
 [submodule "vendor/proton_scatter"]
 	path = vendor/proton_scatter
 	url = https://github.com/neith1509-ops/proton_scatter.git

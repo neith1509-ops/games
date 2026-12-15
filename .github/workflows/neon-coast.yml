@@ -129,6 +129,12 @@ jobs:
           test -f neon-coast/addons/limboai/bin/limboai.gdextension
       - name: Import project and check script errors
         run: python neon-coast/tools/verify.py
+      - name: Gameplay regression (report only)
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 420 godot --headless --path neon-coast --fixed-fps 60 --script tests/test_game.gd 2>&1 | tee /tmp/test-game.log
       - name: Configure Android SDK and sideload signing
         shell: bash
         run: |
