@@ -165,6 +165,98 @@ func business_site(block: Node3D, title: String, style: String) -> void:
         club_hint.billboard=BaseMaterial3D.BILLBOARD_ENABLED
         club_hint.visibility_range_end=180
 
+
+    register_business_interior(block, title, style, width, depth)
+
+func register_business_interior(block: Node3D, title: String, style: String, width: float, depth: float) -> void:
+    # Commercial interiors are separate room nodes, activated only while the player is inside.
+    var entrance: Vector3 = block.to_global(Vector3(0, 0, -depth * 0.5 - 0.2))
+    var room := Node3D.new()
+    room.name = "Interior_Business_" + title.to_lower().replace(" ", "_")
+    add_child(room)
+    room.global_position = block.to_global(Vector3(0, 0, -depth * 0.5 - 8.0))
+    room.visible = false
+    room.set_meta("interior_room", true)
+    room.set_meta("entrance_position", entrance)
+    room.set_meta("district_name", City.district(entrance) if false else district(entrance))
+    room.set_meta("business_name", title)
+    room.set_meta("room_type", style)
+    room.set_meta("locked", false)
+    interior_entries.append(entrance)
+    interior_rooms.append(room)
+
+    var wall := Models.pbr("facade_plaster", 2.5, Color("c7c2b6"))
+    var floor := Models.pbr("sidewalk", 3.0, Color("8b8174"))
+    var trim := Models.material(Color("343a3c"), 0.45)
+    var wood := Models.pbr("bark", 1.0, Color("8c6347"))
+    Models.solid(room, Vector3(0, -0.12, 0), Vector3(14, 0.24, 16), floor, true)
+    Models.solid(room, Vector3(-7, 1.9, 0), Vector3(0.22, 3.8, 16), wall, true)
+    Models.solid(room, Vector3(7, 1.9, 0), Vector3(0.22, 3.8, 16), wall, true)
+    Models.solid(room, Vector3(0, 1.9, -8), Vector3(14, 3.8, 0.22), wall, true)
+    Models.solid(room, Vector3(-5.0, 1.9, 8), Vector3(4.0, 3.8, 0.22), wall, true)
+    Models.solid(room, Vector3(5.0, 1.9, 8), Vector3(4.0, 3.8, 0.22), wall, true)
+    Models.solid(room, Vector3(0, 3.8, 8), Vector3(6.0, 0.2, 0.22), wall, true)
+    Models.solid(room, Vector3(0, 3.85, 0), Vector3(14, 0.2, 16), wall)
+
+    # A real hinged entrance door, matching the opening in the room shell.
+    var hinge := Node3D.new()
+    hinge.name = "BusinessDoorHinge_" + title.to_lower().replace(" ", "_")
+    add_child(hinge)
+    hinge.global_position = entrance + Vector3(-0.625, 0, -0.02)
+    var door := MeshInstance3D.new()
+    var door_mesh := BoxMesh.new()
+    door_mesh.size = Vector3(1.25, 2.12, 0.12)
+    door.mesh = door_mesh
+    door.material_override = trim
+    door.position = Vector3(0.625, 1.12, 0)
+    hinge.add_child(door)
+    var door_body := StaticBody3D.new()
+    var door_collision := CollisionShape3D.new()
+    var door_shape := BoxShape3D.new()
+    door_shape.size = door_mesh.size
+    door_collision.shape = door_shape
+    door_collision.position = door.position
+    door_body.add_child(door_collision)
+    hinge.add_child(door_body)
+    room.set_meta("door_hinge", hinge)
+    room.set_meta("door_open", false)
+
+    # Interior furniture varies by business type rather than repeating a residential layout.
+    Models.solid(room, Vector3(0, 0.72, -4.8), Vector3(8.0, 1.15, 1.0), wood, true)
+    Models.solid(room, Vector3(0, 1.38, -4.8), Vector3(8.0, 0.12, 1.05), trim)
+    for x in [-5.5, 5.5]:
+        for z in [-5.5, -2.5, 1.0]:
+            Models.solid(room, Vector3(x, 1.25, z), Vector3(1.0, 2.5, 0.55), wall, true)
+            Models.solid(room, Vector3(x, 2.58, z), Vector3(1.08, 0.12, 0.62), wood)
+    if style == "executive":
+        for x in [-3.8, 3.8]:
+            Models.solid(room, Vector3(x, 0.82, 1.8), Vector3(2.4, 0.12, 1.4), wood, true)
+            Models.solid(room, Vector3(x, 1.55, 1.8), Vector3(0.12, 1.35, 0.12), trim)
+        Models.solid(room, Vector3(0, 2.0, -7.75), Vector3(13.2, 1.4, 0.08), Models.material(Color("45636a"), 0.25))
+    elif style == "burger":
+        for x in [-3.2, 0, 3.2]:
+            Models.solid(room, Vector3(x, 0.48, 1.7), Vector3(1.25, 0.12, 1.25), wood, true)
+            Models.solid(room, Vector3(x, 0.88, 1.05), Vector3(0.12, 0.8, 0.12), trim)
+            Models.solid(room, Vector3(x, 0.88, 2.35), Vector3(0.12, 0.8, 0.12), trim)
+    elif style == "icecream":
+        Models.solid(room, Vector3(0, 1.45, -6.7), Vector3(4.8, 1.5, 0.55), Models.material(Color("d7a5c2")), true)
+        for x in [-4.0, 4.0]:
+            Models.cylinder(room, Vector3(x, 1.05, 2.0), 0.65, 1.8, Color("e9d8c9"), 0.08)
+    elif style == "pharmacy":
+        for x in [-3.8, 3.8]:
+            for y in [1.0, 2.0, 3.0]:
+                Models.solid(room, Vector3(x, y, -1.8), Vector3(1.4, 0.08, 5.0), wood)
+        Models.solid(room, Vector3(0, 1.0, 0.8), Vector3(3.0, 1.5, 1.0), Models.material(Color("e5e8e2")), true)
+
+    var sign := Label3D.new()
+    add_child(sign)
+    sign.position = entrance + Vector3(0, 2.65, -0.15)
+    sign.text = title + "  /  OPEN"
+    sign.font_size = 34
+    sign.pixel_size = 0.012
+    sign.modulate = Color("f1d5a8")
+    sign.outline_size = 7
+
 func market(block: Node3D) -> void:
     var wall := Models.pbr("facade_plaster",2.0,Color("d7c5a7"))
     var trim := Models.material(Color("342c2a"),0.65)
