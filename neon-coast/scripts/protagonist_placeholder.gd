@@ -1,8 +1,19 @@
 extends Node3D
-## Temporary stand-in for the player until the new protagonists arrive.
-## Keeps the interface on_foot.gd expects from scripts/character.gd.
+## Loads the generated, rigged LEROY female protagonist. A capsule remains as a safe CI fallback.
+const MODEL_PATH := "res://assets/protagonists/female.glb"
 
 func _ready() -> void:
+    var packed := load(MODEL_PATH) as PackedScene
+    if packed != null:
+        var model := packed.instantiate() as Node3D
+        if model != null:
+            model.name = "FemaleProtagonist"
+            model.rotation.y = PI
+            add_child(model)
+            return
+    _build_fallback()
+
+func _build_fallback() -> void:
     var mat := StandardMaterial3D.new()
     mat.albedo_color = Color("8a929c")
     mat.roughness = 0.7
@@ -14,7 +25,6 @@ func _ready() -> void:
     body.material_override = mat
     body.position.y = 0.86
     add_child(body)
-    # Marks the facing direction (-Z).
     var visor := MeshInstance3D.new()
     var box := BoxMesh.new()
     box.size = Vector3(0.3, 0.09, 0.1)
