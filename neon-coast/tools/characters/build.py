@@ -385,10 +385,7 @@ def jeans_paint(g, c):
 
 garment("jeans", "fabric", fields["jeans"], "304c73", 0.010, trim="182b49", trim_width=0.004, smooth_steps=2, paint=jeans_paint)
 garment("hoodie", "fabric", fields["hoodie"], "2474c8", 0.014, trim="164b86", trim_width=0.006, smooth_steps=3)
-# Hood seam and front pocket accents are painted into the hoodie surface.
 garment("gloves", "leather", fields["gloves"], "1b1a22", 0.004, trim="2474c8", trim_width=0.006)
-# Simple waistband seam, mostly hidden beneath the hoodie.
-garment("waistband", "fabric", np.minimum(fields["jeans"], y - (waist_y - 0.025)), "182b49", 0.012)
 
 # The hoodie is a single continuous garment over torso and arms; no cropped jacket layers.
 
